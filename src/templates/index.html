@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="text-center">
+    <img src="{{ url_for('static', filename='img/logo-buenappetito.gif') }}"
+         alt="BuenAppetito"
+         class="mb-3"
+         style="max-width:220px; width:100%; height:auto;">
+
+    <h1>Bienvenido a BuenAppetito</h1>
+
+    {% if usuario %}
+        <p class="lead mt-2">
+            Hola, {{ usuario.nombre_usuario }}.
+            Estás logueado como
+            <strong>{{ usuario.rol }}</strong>.
+        </p>
+
+        <p class="mt-3">
+            <a class="btn btn-primary me-2" href="{{ url_for('dashboard.dashboard_home') }}">
+                <i class="bi bi-speedometer2 me-1"></i> Ir a mi dashboard
+            </a>
+            <a class="btn btn-outline-primary me-2" href="{{ url_for('restaurant.buscar_restaurantes') }}">
+                <i class="bi bi-search me-1"></i> Buscar restaurantes
+            </a>
+            <a class="btn btn-outline-success" href="{{ url_for('oferta.ver_ofertas_publicas') }}">
+                <i class="bi bi-stars me-1"></i> Ver ofertas especiales
+            </a>
+        </p>
+    {% else %}
+        <p class="lead mt-2">
+            Inicia sesión o registrate para reservar en restaurantes, ver menús
+            y aprovechar ofertas especiales.
+        </p>
+        <p class="mt-3">
+            <a class="btn btn-primary me-2" href="{{ url_for('auth.login') }}">
+                Iniciar sesión
+            </a>
+            <a class="btn btn-secondary" href="{{ url_for('auth.register') }}">
+                Crear cuenta
+            </a>
+        </p>
+    {% endif %}
+</div>
+{% endblock %}

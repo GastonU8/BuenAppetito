@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="ba-dashboard-header ba-dashboard-header-cliente">
+    <div class="ba-dashboard-header-text">
+        <h2><i class="bi bi-person-heart me-2"></i> Mi Actividad</h2>
+        <p>Estadísticas de tus reservas.</p>
+    </div>
+    <div class="ba-dashboard-header-icon">
+        <i class="bi bi-graph-up-arrow"></i>
+    </div>
+</div>
+
+<div class="row gy-3 mb-3">
+    <div class="col-md-4">
+        <div class="card ba-card">
+            <div class="card-body text-center">
+                <div class="ba-stat-label">Reservas Totales</div>
+                <div class="ba-stat-value">{{ stats.total_reservas }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card ba-card">
+            <div class="card-body text-center">
+                <div class="ba-stat-label">Reservas Futuras</div>
+                <div class="ba-stat-value">{{ stats.reservas_futuras }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card ba-card">
+            <div class="card-body">
+                <h6 class="mb-2 text-center">Reservas completadas</h6>
+                <div class="ba-diamond-wrapper justify-content-center">
+                    <div class="ba-diamond">
+                        <div class="ba-diamond-inner">
+                            <div class="ba-diamond-value" id="clienteCompletadas">0%</div>
+                            <div class="ba-diamond-label">Completadas</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row gy-3">
+    <div class="col-md-6">
+        <div class="card ba-card">
+            <div class="card-body">
+                <h6 class="ba-section-title">Reservas por restaurante</h6>
+                <canvas id="clienteChartRestaurantes" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card ba-card">
+            <div class="card-body">
+                <h6 class="ba-section-title">Historial de reservas</h6>
+                <canvas id="clienteChartFechas" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function(){
+    const reservasPorRest = {{ reservas_por_restaurante|tojson }};
+    const reservasPorFecha = {{ reservas_por_fecha|tojson }};
+    const porcentajeCompletadas = {{ porcentaje_completadas }};
+
+    const elPorc = document.getElementById("clienteCompletadas");
+    if (elPorc) elPorc.textContent = porcentajeCompletadas + "%";
+
+    const ctx1 = document.getElementById("clienteChartRestaurantes");
+    if (ctx1 && window.Chart) {
+        new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(reservasPorRest),
+                datasets: [{
+                    label: 'Reservas',
+                    data: Object.values(reservasPorRest),
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+
+    const ctx2 = document.getElementById("clienteChartFechas");
+    if (ctx2 && window.Chart) {
+        new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: reservasPorFecha.map(x => x.fecha),
+                datasets: [{
+                    label: 'Reservas por día',
+                    data: reservasPorFecha.map(x => x.cantidad),
+                    fill: true,
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

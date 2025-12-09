@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Ofertas especiales</h2>
+<p class="text-muted">Ofertas activas hoy.</p>
+
+{% if ofertas %}
+    <div class="row">
+        {% for o in ofertas %}
+            <div class="col-md-4">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ o.titulo }}</h5>
+                        <h6 class="card-subtitle mb-2 text-muted">
+                            {{ o.restaurante.nombre }} ({{ o.restaurante.tipo_cocina }})
+                        </h6>
+                        {% if o.descripcion %}
+                            <p class="card-text">{{ o.descripcion }}</p>
+                        {% endif %}
+                        <p class="mb-1">
+                            Descuento: <strong>{{ o.descuento_porcentaje }}%</strong>
+                        </p>
+                        <p class="mb-1">
+                            Vigencia:
+                            {{ o.fecha_inicio.strftime("%d/%m/%Y") }} -
+                            {{ o.fecha_fin.strftime("%d/%m/%Y") }}
+                        </p>
+                        <a class="btn btn-sm btn-outline-primary me-1"
+                           href="{{ url_for('menu.ver_menu', restaurante_id=o.restaurante_id) }}">
+                            Ver menú
+                        </a>
+                        <a class="btn btn-sm btn-primary"
+                           href="{{ url_for('reserva.reservar_form', restaurante_id=o.restaurante_id) }}">
+                            Reservar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p>No hay ofertas activas en este momento.</p>
+{% endif %}
+{% endblock %}

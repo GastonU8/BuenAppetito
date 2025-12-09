@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2 class="mb-3">Restaurantes</h2>
+
+<div class="card ba-card">
+    <div class="card-body">
+        <p>
+            <a class="btn btn-success btn-sm"
+               href="{{ url_for('restaurant.crear_restaurante') }}">
+                <i class="bi bi-plus-circle me-1"></i> Nuevo restaurante
+            </a>
+        </p>
+
+{% if restaurantes %}
+            <table class="table table-striped mb-0">
+        <tr>
+            <th>Nombre</th>
+            <th>Tipo de cocina</th>
+            <th>Capacidad total</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in restaurantes %}
+            <tr>
+                <td>{{ r.nombre }}</td>
+                <td>{{ r.tipo_cocina }}</td>
+                <td>{{ r.capacidad_total }}</td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary me-1"
+                        href="{{ url_for('menu.ver_menu', restaurante_id=r.id) }}">
+                            Ver menú
+                        </a>
+
+                        <a class="btn btn-sm btn-primary me-1"
+                        href="{{ url_for('reserva.reservar_form', restaurante_id=r.id) }}">
+                            Reservar
+                        </a>
+
+                        {% if session.get('usuario_rol') in ['PROPIETARIO', 'ADMIN'] %}
+                            <a class="btn btn-sm btn-outline-secondary"
+                            href="{{ url_for('reserva.reservas_restaurante', restaurante_id=r.id) }}">
+                                Ver reservas
+                            </a>
+                        {% endif %}
+                    </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% else %}
+        <p class="mb-0">No hay restaurantes cargados aún.</p>
+{% endif %}
+    </div>
+</div>
+{% endblock %}

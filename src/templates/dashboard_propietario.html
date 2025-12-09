@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="ba-dashboard-header ba-dashboard-header-propietario">
+    <div class="ba-dashboard-header-text">
+        <h2><i class="bi bi-shop-window me-2"></i> Mis Restaurantes</h2>
+        <p>Rendimiento general de tus locales.</p>
+    </div>
+    <div class="ba-dashboard-header-icon">
+        <i class="bi bi-clipboard-data"></i>
+    </div>
+</div>
+
+<div class="row gy-3 mb-3">
+    <div class="col-md-3">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <div class="ba-stat-label">Restaurantes</div>
+                <div class="ba-stat-value">{{ stats.total_restaurantes }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <div class="ba-stat-label">Capacidad total</div>
+                <div class="ba-stat-value">{{ stats.capacidad_total }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <div class="ba-stat-label">Reservas totales</div>
+                <div class="ba-stat-value">{{ stats.total_reservas }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Diamond KPI porcentaje confirmadas -->
+    <div class="col-md-3">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <h6 class="mb-2 text-center">Reservas confirmadas</h6>
+                <div class="ba-diamond-wrapper justify-content-center">
+                    <div class="ba-diamond">
+                        <div class="ba-diamond-inner">
+                            <div class="ba-diamond-value" id="propPorcConfirmadas">0%</div>
+                            <div class="ba-diamond-label">Confirmadas</div>
+                        </div>
+                    </div>
+                </div>
+                {% if hora_pico %}
+                    <p class="mt-3 mb-0 text-muted" style="font-size:0.85rem;">
+                        Hora pico: <strong>{{ hora_pico.hora }}</strong>
+                        ({{ hora_pico.cantidad }} reservas históricas)
+                    </p>
+                {% else %}
+                    <p class="mt-3 mb-0 text-muted" style="font-size:0.85rem;">
+                        Aún no hay suficientes datos para calcular la hora pico.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row gy-3">
+    <div class="col-md-6">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <h6 class="ba-section-title">Reservas por restaurante</h6>
+                <canvas id="propChartRestaurantes" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <h6 class="ba-section-title">Ocupación de hoy</h6>
+                <canvas id="propChartOcupacion" height="180"></canvas>
+                <p class="mt-2 mb-0 text-muted" style="font-size:0.85rem;">
+                    Porcentaje de ocupación estimado según reservas de hoy vs capacidad total.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <h5 class="ba-section-title">Acciones rápidas</h5>
+    <p class="ba-section-subtitle">
+        Gestioná tus restaurantes, menús y ofertas.
+    </p>
+    <a class="btn btn-primary me-2" href="{{ url_for('restaurant.listar_restaurantes') }}">
+        <i class="bi bi-shop-window me-1"></i> Ver mis restaurantes
+    </a>
+    <a class="btn btn-outline-primary me-2" href="{{ url_for('restaurant.crear_restaurante') }}">
+        <i class="bi bi-plus-circle me-1"></i> Nuevo restaurante
+    </a>
+    <a class="btn btn-outline-success" href="{{ url_for('oferta.ver_ofertas_publicas') }}">
+        <i class="bi bi-stars me-1"></i> Ver cómo se ven mis ofertas
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function(){
+    const reservasPorRest = {{ reservas_por_restaurante|tojson }};
+    const ocupacionHoy = {{ ocupacion_hoy|tojson }};
+    const porcentajeConfirmadas = {{ porcentaje_confirmadas }};
+
+    const elPorc = document.getElementById("propPorcConfirmadas");
+    if (elPorc) elPorc.textContent = porcentajeConfirmadas + "%";
+
+    const ctx1 = document.getElementById("propChartRestaurantes");
+    if (ctx1 && window.Chart) {
+        new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(reservasPorRest),
+                datasets: [{
+                    label: 'Reservas',
+                    data: Object.values(reservasPorRest),
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+
+    const ctx2 = document.getElementById("propChartOcupacion");
+    if (ctx2 && window.Chart) {
+        new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: ocupacionHoy.map(x => x.restaurante),
+                datasets: [{
+                    label: 'Ocupación (%)',
+                    data: ocupacionHoy.map(x => x.ocupacion),
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { precision: 0, callback: v => v + '%' }
+                    }
+                }
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

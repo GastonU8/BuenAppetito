@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Mi plan</h2>
+
+<div class="row gy-3">
+    <div class="col-md-4">
+        <div class="card ba-card">
+            <div class="card-body">
+                <div class="ba-stat-label">Plan actual</div>
+                <div class="ba-stat-value">
+                    {{ usuario.plan }}
+                </div>
+                {% if usuario.es_premium %}
+                    <p class="mt-2 mb-0 text-muted">
+                        Sos usuario VIP y tenés acceso a cupones de descuento exclusivos.
+                    </p>
+                {% else %}
+                    <p class="mt-2 mb-3 text-muted">
+                        Actualmente tenés un plan gratuito. Podés mejorar tu experiencia
+                        con el plan VIP.
+                    </p>
+                    <a class="btn btn-primary"
+                       href="{{ url_for('plan.activar_plan_demo') }}">
+                        Activar plan VIP (demo)
+                    </a>
+                    <p class="mt-2 mb-0" style="font-size:0.8rem;">
+                        En una integración real, este botón redirigiría a Mercado Pago
+                        para procesar la suscripción.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <h5 class="ba-section-title">Mis cupones de descuento</h5>
+                {% if cupones %}
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Descuento</th>
+                                <th>Vence</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in cupones %}
+                                <tr>
+                                    <td>{{ c.codigo }}</td>
+                                    <td>{{ c.descuento_porcentaje }}%</td>
+                                    <td>{{ c.fecha_expiracion.strftime("%d/%m/%Y") }}</td>
+                                    <td>
+                                        {% if c.usado %}
+                                            <span class="badge bg-secondary">Usado</span>
+                                        {% else %}
+                                            <span class="badge bg-success">Disponible</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="mb-0 text-muted">
+                        Todavía no tenés cupones. Activá el plan VIP para obtenerlos.
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

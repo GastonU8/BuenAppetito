@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>
+    {% if oferta %}
+        Editar oferta
+    {% else %}
+        Nueva oferta
+    {% endif %}
+    - {{ restaurante.nombre }}
+</h2>
+
+<form method="post">
+    <div class="mb-3">
+        <label class="form-label">Título</label>
+        <input type="text" class="form-control" name="titulo"
+               required value="{{ oferta.titulo if oferta }}">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Descripción</label>
+        <textarea class="form-control" name="descripcion" rows="3">
+{{ oferta.descripcion if oferta }}
+        </textarea>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Descuento (%)</label>
+        <input type="number" step="0.01" min="0" max="100"
+               class="form-control" name="descuento_porcentaje"
+               required value="{{ oferta.descuento_porcentaje if oferta }}">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Fecha inicio</label>
+        <input type="date" class="form-control" name="fecha_inicio"
+               required value="{{ oferta.fecha_inicio if oferta }}">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Fecha fin</label>
+        <input type="date" class="form-control" name="fecha_fin"
+               required value="{{ oferta.fecha_fin if oferta }}">
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        {% if oferta %}Guardar cambios{% else %}Crear oferta{% endif %}
+    </button>
+    <a class="btn btn-secondary"
+       href="{{ url_for('oferta.ofertas_restaurante', restaurante_id=restaurante.id) }}">
+        Cancelar
+    </a>
+</form>
+{% endblock %}

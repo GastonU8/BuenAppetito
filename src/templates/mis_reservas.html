@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Mis reservas</h2>
+
+{% if reservas %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Restaurante</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Personas</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in reservas %}
+                <tr>
+                    <td>{{ r.restaurante.nombre }}</td>
+                    <td>{{ r.fecha.strftime("%d/%m/%Y") }}</td>
+                    <td>{{ r.hora.strftime("%H:%M") }}</td>
+                    <td>{{ r.numero_personas }}</td>
+                    <td>
+                        {% if r.estado == "PENDIENTE" %}
+                            <span class="badge bg-warning text-dark">PENDIENTE</span>
+                        {% elif r.estado == "CONFIRMADA" %}
+                            <span class="badge bg-info text-dark">CONFIRMADA</span>
+                        {% elif r.estado == "COMPLETADA" %}
+                            <span class="badge bg-success">COMPLETADA</span>
+                        {% elif r.estado == "CANCELADA" %}
+                            <span class="badge bg-secondary">CANCELADA</span>
+                        {% else %}
+                            <span class="badge bg-light text-dark">{{ r.estado }}</span>
+                        {% endif %}
+
+                        {% if r.estado not in ["CANCELADA", "COMPLETADA"] %}
+                            <br>
+                            <a href="{{ url_for('reserva.cambiar_estado_reserva',
+                                                reserva_id=r.id, nuevo_estado='CANCELADA') }}"
+                            class="btn btn-sm btn-outline-danger mt-1">
+                                Cancelar
+                            </a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>Aún no realizaste reservas.</p>
+{% endif %}
+{% endblock %}

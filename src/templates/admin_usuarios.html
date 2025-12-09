@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Administrar usuarios</h2>
+
+<div class="card ba-card">
+    <div class="card-body">
+        {% if usuarios %}
+            <table class="table table-striped mb-0">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Email</th>
+                        <th>Rol</th>
+                        <th>Plan</th>
+                        <th>Estado</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in usuarios %}
+                        <tr>
+                            <td>{{ u.nombre_usuario }}</td>
+                            <td>{{ u.email }}</td>
+                            <td>{{ u.rol }}</td>
+                            <td>{{ u.plan }}</td>
+                            <td>
+                                {% if u.activo %}
+                                    <span class="badge bg-success">Activo</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Baja</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.id != session.get('usuario_id') %}
+                                    <a class="btn btn-sm btn-outline-danger"
+                                       href="{{ url_for('admin.toggle_usuario_activo', usuario_id=u.id) }}">
+                                        {% if u.activo %}Dar de baja{% else %}Activar{% endif %}
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted" style="font-size:0.85rem;">
+                                        (Tu usuario)
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="mb-0">No hay usuarios registrados.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

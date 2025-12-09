@@ -1,0 +1,24 @@
+# Entorno virtual
+venv/
+
+# Archivos de Python
+__pycache__/
+*.pyc
+
+# Archivos de base de datos SQLite
+*.db
+instance/
+*.sqlite3
+
+# Archivos temporales
+*.log
+
+# Configuraciones de IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+

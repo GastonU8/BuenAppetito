@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Menú de {{ restaurante.nombre }}</h2>
+<p class="text-muted">Tipo de cocina: {{ restaurante.tipo_cocina }}</p>
+
+{% if platos %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Plato</th>
+                <th>Descripción</th>
+                <th>Precio</th>
+                {% if session.get('usuario_rol') in ['PROPIETARIO', 'ADMIN'] %}
+                    <th>Acciones</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in platos %}
+                <tr>
+                    <td>{{ p.nombre }}</td>
+                    <td>{{ p.descripcion }}</td>
+                    <td>${{ "%.2f"|format(p.precio) }}</td>
+                    {% if session.get('usuario_rol') in ['PROPIETARIO', 'ADMIN'] %}
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary me-1"
+                               href="{{ url_for('menu.editar_plato', plato_id=p.id) }}">
+                                Editar
+                            </a>
+                            <form method="post"
+                                  action="{{ url_for('menu.eliminar_plato', plato_id=p.id) }}"
+                                  style="display:inline;">
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('¿Eliminar este plato?')">
+                                    Eliminar
+                                </button>
+                            </form>
+                        </td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>Este restaurante aún no tiene platos cargados.</p>
+{% endif %}
+
+<hr>
+
+<p>
+    <a class="btn btn-secondary"
+       href="{{ url_for('restaurant.listar_restaurantes') }}">
+        Volver a restaurantes
+    </a>
+
+    {% if session.get('usuario_rol') in ['PROPIETARIO', 'ADMIN'] and
+          restaurante.propietario_id == session.get('usuario_id') %}
+        <a class="btn btn-primary me-1"
+           href="{{ url_for('menu.crear_plato', restaurante_id=restaurante.id) }}">
+            + Agregar plato
+        </a>
+        <a class="btn btn-outline-warning me-1"
+           href="{{ url_for('oferta.ofertas_restaurante', restaurante_id=restaurante.id) }}">
+            Gestionar ofertas
+        </a>
+    {% endif %}
+
+    <a class="btn btn-outline-success"
+       href="{{ url_for('reserva.reservar_form', restaurante_id=restaurante.id) }}">
+        Reservar
+    </a>
+</p>
+
+{% endblock %}

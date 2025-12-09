@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Buscar restaurantes</h2>
+
+<form method="post" class="row g-3 mb-4">
+    <div class="col-md-4">
+        <label class="form-label">Nombre del restaurante</label>
+        <input type="text" class="form-control" name="nombre" value="{{ nombre }}">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Tipo de cocina</label>
+        <input type="text" class="form-control" name="tipo_cocina" value="{{ tipo_cocina }}">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Nombre de plato</label>
+        <input type="text" class="form-control" name="nombre_plato" value="{{ nombre_plato }}">
+    </div>
+    <div class="col-12">
+        <button class="btn btn-primary" type="submit">Buscar</button>
+        <a class="btn btn-secondary" href="{{ url_for('restaurant.buscar_restaurantes') }}">
+            Limpiar
+        </a>
+    </div>
+</form>
+
+{% if resultados %}
+    <h3>Resultados</h3>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Tipo de cocina</th>
+                <th>Capacidad</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in resultados %}
+                <tr>
+                    <td>{{ r.nombre }}</td>
+                    <td>{{ r.tipo_cocina }}</td>
+                    <td>{{ r.capacidad_total }}</td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary me-1"
+                           href="{{ url_for('menu.ver_menu', restaurante_id=r.id) }}">
+                            Ver menú
+                        </a>
+                        <a class="btn btn-sm btn-primary me-1"
+                           href="{{ url_for('reserva.reservar_form', restaurante_id=r.id) }}">
+                            Reservar
+                        </a>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% elif nombre or tipo_cocina or nombre_plato %}
+    <p>No se encontraron restaurantes con esos criterios.</p>
+{% endif %}
+{% endblock %}

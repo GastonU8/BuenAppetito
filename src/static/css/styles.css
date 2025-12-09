@@ -1,0 +1,198 @@
+/* ===== Estilos globales ===== */
+
+body.ba-body {
+    background-color: #f3f4f6;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #111827;
+}
+
+.ba-main {
+    min-height: calc(100vh - 72px);
+}
+
+/* Nav */
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+/* Tarjetas genéricas */
+
+.ba-card {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+}
+
+.ba-card .card-body {
+    padding: 1.25rem 1.5rem;
+}
+
+.ba-stat-label {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+    margin-bottom: 0.25rem;
+}
+
+.ba-stat-value {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+/* Dashboard headers por rol */
+
+.ba-dashboard-header {
+    border-radius: 1.25rem;
+    padding: 1.75rem 2rem;
+    color: white;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ba-dashboard-header-icon {
+    font-size: 2.5rem;
+    opacity: 0.9;
+}
+
+.ba-dashboard-header-text h2 {
+    margin: 0 0 0.25rem 0;
+    font-weight: 600;
+}
+
+.ba-dashboard-header-text p {
+    margin: 0;
+    opacity: 0.9;
+}
+
+/* Variantes por rol */
+
+.ba-dashboard-header-cliente {
+    background: linear-gradient(90deg, #4f46e5, #6366f1);
+}
+
+.ba-dashboard-header-propietario {
+    background: linear-gradient(90deg, #059669, #10b981);
+}
+
+.ba-dashboard-header-admin {
+    background: linear-gradient(90deg, #b91c1c, #ef4444);
+}
+
+/* Tablas */
+
+.table {
+    background-color: white;
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.table thead th {
+    background-color: #f9fafb;
+    border-bottom-width: 2px;
+    border-color: #e5e7eb;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+}
+
+/* Badges estados reservas (refuerzo) */
+
+.badge {
+    border-radius: 999px;
+    padding: 0.35em 0.75em;
+    font-weight: 500;
+}
+
+/* Formularios */
+
+.form-control, .form-select, textarea.form-control {
+    border-radius: 0.75rem;
+}
+
+.btn {
+    border-radius: 999px;
+}
+
+/* Cards en listados (ej: búsqueda, ofertas) */
+
+.ba-section-title {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.ba-section-subtitle {
+    color: #6b7280;
+    margin-bottom: 1.5rem;
+}
+
+/* Diamond KPI indicator */
+
+.ba-diamond-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.ba-diamond {
+    width: 90px;
+    height: 90px;
+    background: linear-gradient(135deg, #f97316, #fb923c);
+    transform: rotate(45deg);
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 20px rgba(249, 115, 22, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ba-diamond-inner {
+    transform: rotate(-45deg);
+    color: #fff;
+    text-align: center;
+}
+
+.ba-diamond-inner .ba-diamond-value {
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.ba-diamond-inner .ba-diamond-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.9;
+}
+
+/* ===== Modo oscuro ===== */
+
+body.ba-body.ba-dark {
+    background-color: #020617;
+    color: #e5e7eb;
+}
+
+body.ba-body.ba-dark .card,
+body.ba-body.ba-dark .ba-card {
+    background-color: #0f172a;
+    color: #e5e7eb;
+}
+
+body.ba-body.ba-dark .table {
+    background-color: #020617;
+    color: #e5e7eb;
+}
+
+body.ba-body.ba-dark .table thead th {
+    background-color: #111827;
+    color: #e5e7eb;
+}
+
+body.ba-body.ba-dark footer {
+    border-top-color: #1f2937;
+}

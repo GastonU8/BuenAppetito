@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Reservas de {{ restaurante.nombre }}</h2>
+
+{% if reservas %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Personas</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in reservas %}
+                <tr>
+                    <td>{{ r.usuario.nombre_usuario }}</td>
+                    <td>{{ r.fecha.strftime("%d/%m/%Y") }}</td>
+                    <td>{{ r.hora.strftime("%H:%M") }}</td>
+                    <td>{{ r.numero_personas }}</td>
+                    <td>
+                        {% if r.estado == "PENDIENTE" %}
+                            <span class="badge bg-warning text-dark">PENDIENTE</span>
+                        {% elif r.estado == "CONFIRMADA" %}
+                            <span class="badge bg-info text-dark">CONFIRMADA</span>
+                        {% elif r.estado == "COMPLETADA" %}
+                            <span class="badge bg-success">COMPLETADA</span>
+                        {% elif r.estado == "CANCELADA" %}
+                            <span class="badge bg-secondary">CANCELADA</span>
+                        {% else %}
+                            <span class="badge bg-light text-dark">{{ r.estado }}</span>
+                        {% endif %}
+
+                        <!-- Confirmar -->
+                        {% if r.estado == "PENDIENTE" %}
+                            <a href="{{ url_for('reserva.cambiar_estado_reserva',
+                                                reserva_id=r.id, nuevo_estado='CONFIRMADA') }}"
+                            class="btn btn-sm btn-success mt-1">Confirmar</a>
+                        {% endif %}
+
+                        <!-- Marcar como completada -->
+                        {% if r.estado == "CONFIRMADA" %}
+                            <a href="{{ url_for('reserva.cambiar_estado_reserva',
+                                                reserva_id=r.id, nuevo_estado='COMPLETADA') }}"
+                            class="btn btn-sm btn-primary mt-1">Completada</a>
+                        {% endif %}
+
+                        <!-- Cancelar (siempre permitido) -->
+                        {% if r.estado != "CANCELADA" %}
+                            <a href="{{ url_for('reserva.cambiar_estado_reserva',
+                                                reserva_id=r.id, nuevo_estado='CANCELADA') }}"
+                            class="btn btn-sm btn-outline-danger mt-1">Cancelar</a>
+                        {% endif %}
+                    </td>
+
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>Este restaurante aún no tiene reservas.</p>
+{% endif %}
+{% endblock %}

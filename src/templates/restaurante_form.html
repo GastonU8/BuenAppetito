@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Nuevo restaurante</h2>
+<form method="post" action="{{ url_for('restaurant.crear_restaurante') }}">
+    <div class="mb-3">
+        <label for="nombre" class="form-label">Nombre</label>
+        <input type="text" class="form-control" id="nombre" name="nombre" required>
+    </div>
+    <div class="mb-3">
+        <label for="tipo_cocina" class="form-label">Tipo de cocina</label>
+        <input type="text" class="form-control" id="tipo_cocina" name="tipo_cocina" required>
+    </div>
+    <div class="mb-3">
+        <label for="capacidad_total" class="form-label">Capacidad total</label>
+        <input type="number" class="form-control" id="capacidad_total" name="capacidad_total" required min="1">
+    </div>
+    <button type="submit" class="btn btn-primary">Guardar</button>
+</form>
+{% endblock %}

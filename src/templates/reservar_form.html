@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Reservar en {{ restaurante.nombre }}</h2>
+<p class="text-muted">
+    Capacidad total: {{ restaurante.capacidad_total }} personas.
+</p>
+
+<form method="post" action="{{ url_for('reserva.crear_reserva') }}">
+    <input type="hidden" name="restaurante_id" value="{{ restaurante.id }}">
+
+    <div class="mb-3">
+        <label>Fecha:</label>
+        <input type="date" name="fecha" class="form-control"
+               required min="{{ fecha_hoy }}" value="{{ fecha_hoy }}">
+    </div>
+
+    <div class="mb-3">
+        <label>Hora:</label>
+        <input type="time" name="hora" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Número de personas:</label>
+        <input type="number" min="1" class="form-control" name="personas" required>
+    </div>
+
+    <button class="btn btn-primary">Confirmar reserva</button>
+    <a class="btn btn-secondary"
+       href="{{ url_for('restaurant.listar_restaurantes') }}">
+        Cancelar
+    </a>
+{% endblock %}

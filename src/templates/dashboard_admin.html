@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="ba-dashboard-header ba-dashboard-header-admin">
+    <div class="ba-dashboard-header-text">
+        <h2><i class="bi bi-shield-lock me-2"></i> Dashboard Administrador</h2>
+        <p>Visión global del sistema BuenAppetito.</p>
+    </div>
+    <div class="ba-dashboard-header-icon">
+        <i class="bi bi-bar-chart-line"></i>
+    </div>
+</div>
+
+    <div class="col-md-4">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <div class="ba-stat-label">Usuarios</div>
+                <div class="ba-stat-value">{{ stats.total_usuarios }}</div>
+                <p class="mb-1 text-muted" style="font-size: 0.9rem;">
+                    Clientes: {{ stats.total_clientes }} ·
+                    Propietarios: {{ stats.total_propietarios }} ·
+                    Admins: {{ stats.total_admins }}
+                </p>
+                <p class="mb-0 text-muted" style="font-size: 0.9rem;">
+                    Plan FREE: {{ stats.total_free }} ·
+                    Plan VIP: {{ stats.total_vip }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <div class="ba-stat-label">Restaurantes</div>
+                <div class="ba-stat-value">{{ stats.total_restaurantes }}</div>
+                <p class="mb-0 text-muted" style="font-size: 0.9rem;">
+                    Establecimientos registrados en la plataforma.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <div class="ba-stat-label">Reservas</div>
+                <div class="ba-stat-value">{{ stats.total_reservas }}</div>
+                <p class="mb-0 text-muted" style="font-size: 0.9rem;">
+                    Total de reservas registradas en el sistema.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row gy-3 mt-3">
+    <div class="col-md-8">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <h5 class="ba-section-title mb-3">
+                    Distribución de usuarios por rol
+                </h5>
+                <canvas id="adminRolesChart" height="140"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card ba-card h-100">
+            <div class="card-body">
+                <h5 class="ba-section-title mb-3">Clientes sobre total</h5>
+                <div class="ba-diamond-wrapper">
+                    <div class="ba-diamond">
+                        <div class="ba-diamond-inner">
+                            <div class="ba-diamond-value" id="clientesPorcentaje">0%</div>
+                            <div class="ba-diamond-label">Clientes</div>
+                        </div>
+                    </div>
+                    <p class="mb-0 text-muted" style="font-size:0.9rem;">
+                        Porcentaje de usuarios que son clientes
+                        respecto del total registrado en el sistema.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <h5 class="ba-section-title">Acciones rápidas</h5>
+    <p class="ba-section-subtitle">
+        Supervisá el uso del sistema y acompañá a propietarios y clientes.
+    </p>
+    <a class="btn btn-primary me-2" href="{{ url_for('restaurant.listar_restaurantes') }}">
+        <i class="bi bi-shop-window me-1"></i> Ver restaurantes
+    </a>
+    <a class="btn btn-outline-primary me-2" href="{{ url_for('oferta.ver_ofertas_publicas') }}">
+        <i class="bi bi-stars me-1"></i> Ver ofertas activas
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const totalUsuarios = {{ stats.total_usuarios|default(0)|tojson }};
+    const totalClientes = {{ stats.total_clientes|default(0)|tojson }};
+    const totalPropietarios = {{ stats.total_propietarios|default(0)|tojson }};
+    const totalAdmins = {{ stats.total_admins|default(0)|tojson }};
+
+    // Gráfico de barras: usuarios por rol
+    const ctx = document.getElementById('adminRolesChart');
+    if (ctx && window.Chart) {
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Clientes', 'Propietarios', 'Admins'],
+          datasets: [{
+            label: 'Cantidad de usuarios',
+            data: [totalClientes, totalPropietarios, totalAdmins],
+            backgroundColor: ['#6366F1','#10B981','#EF4444'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // Rombo KPI
+    const porcentajeEl = document.getElementById('clientesPorcentaje');
+    if (porcentajeEl) {
+      let porcentaje = totalUsuarios > 0
+        ? Math.round((totalClientes / totalUsuarios) * 100)
+        : 0;
+
+      porcentajeEl.textContent = `${porcentaje}%`;
+    }
+  })();
+</script>
+{% endblock %}

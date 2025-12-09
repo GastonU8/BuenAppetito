@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Ofertas de {{ restaurante.nombre }}</h2>
+
+<p>
+    <a class="btn btn-primary"
+       href="{{ url_for('oferta.crear_oferta', restaurante_id=restaurante.id) }}">
+        + Nueva oferta
+    </a>
+    <a class="btn btn-secondary"
+       href="{{ url_for('menu.ver_menu', restaurante_id=restaurante.id) }}">
+        Volver al menú
+    </a>
+</p>
+
+{% if ofertas %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Título</th>
+                <th>Descuento</th>
+                <th>Vigencia</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for o in ofertas %}
+                <tr>
+                    <td>{{ o.titulo }}</td>
+                    <td>{{ o.descuento_porcentaje }}%</td>
+                    <td>
+                        {{ o.fecha_inicio.strftime("%d/%m/%Y") }} -
+                        {{ o.fecha_fin.strftime("%d/%m/%Y") }}
+                    </td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary me-1"
+                           href="{{ url_for('oferta.editar_oferta', oferta_id=o.id) }}">
+                            Editar
+                        </a>
+                        <form method="post"
+                              action="{{ url_for('oferta.eliminar_oferta', oferta_id=o.id) }}"
+                              style="display:inline;">
+                            <button class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('¿Eliminar esta oferta?')">
+                                Eliminar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>Este restaurante no tiene ofertas aún.</p>
+{% endif %}
+{% endblock %}

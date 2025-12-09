@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card ba-card">
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <img src="{{ url_for('static', filename='img/logo-buenappetito.gif') }}"
+                         alt="BuenAppetito"
+                         style="height:72px; width:auto;">
+                </div>
+
+                <h3 class="text-center mb-3">Crear cuenta</h3>
+
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre de usuario</label>
+                        <input type="text" name="nombre_usuario" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de cuenta</label>
+                        <select class="form-select" name="rol" required>
+                            <option value="CLIENTE" selected>
+                                Quiero reservar en restaurantes (Cliente)
+                            </option>
+                            <option value="PROPIETARIO">
+                                Soy dueño y quiero registrar mis restaurantes (Propietario)
+                            </option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        Registrarme
+                    </button>
+                </form>
+
+                <p class="text-center mt-3 mb-0" style="font-size:0.9rem;">
+                    ¿Ya tenés cuenta?
+                    <a href="{{ url_for('auth.login') }}">Iniciar sesión</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
