@@ -85,7 +85,7 @@ def reservas_restaurante(restaurante_id):
     ).all()
 
     return render_template(
-        "reservas_restaurante.html",
+        "reservas_restaurantes.html",
         restaurante=restaurante,
         reservas=reservas
     )
