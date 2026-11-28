@@ -1,4 +1,5 @@
 from flask import Flask, render_template
+import os
 from database import init_db, db
 from controllers import auth_bp
 from dashboard_controllers import dashboard_bp
@@ -11,10 +12,15 @@ from plan_controller import plan_bp
 from admin_controllers import admin_bp
 from datetime import date
 from models import Visita
+from categoria_api import categoria_bp
 
-def create_app():
+def create_app(test_config=None):
     app = Flask(__name__)
-    app.config["SECRET_KEY"] = "251091"
+    app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+    if test_config:
+        app.config.update(test_config)
+    if not app.config.get("SECRET_KEY"):
+        raise RuntimeError("Definir SECRET_KEY en el entorno")
 
     init_db(app)
 
@@ -26,6 +32,7 @@ def create_app():
     app.register_blueprint(oferta_bp)
     app.register_blueprint(plan_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(categoria_bp)
 
 
 
@@ -47,4 +54,4 @@ def create_app():
 
 if __name__ == "__main__":
     app = create_app()
-    app.run(debug=True,host='0.0.0.0',port=5000)
+    app.run(debug=False, host='127.0.0.1', port=5000)
