@@ -1,7 +1,5 @@
-from flask import Blueprint, render_template, session, redirect, url_for, flash
+from flask import Blueprint, render_template, redirect, url_for
 from services import requiere_login, UsuarioFacade, ReportService
-from database import db
-from models import Usuario
 
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -52,24 +50,3 @@ def dashboard_home():
     )
 
 
-# 🚧 Ruta solo para desarrollo: cambiar rol del usuario logueado
-@dashboard_bp.route("/debug/set_rol/<nuevo_rol>")
-@requiere_login
-def debug_set_rol(nuevo_rol):
-    nuevo_rol = nuevo_rol.upper()
-    if nuevo_rol not in ("ADMIN", "PROPIETARIO", "CLIENTE"):
-        flash("Rol inválido", "danger")
-        return redirect(url_for("dashboard.dashboard_home"))
-
-    usuario_id = session.get("usuario_id")
-    usuario = Usuario.query.get(usuario_id)
-
-    if usuario:
-        usuario.rol = nuevo_rol
-        db.session.commit()
-        session["usuario_rol"] = nuevo_rol
-        flash(f"Rol cambiado a {nuevo_rol}", "info")
-    else:
-        flash("Usuario no encontrado", "danger")
-
-    return redirect(url_for("dashboard.dashboard_home"))

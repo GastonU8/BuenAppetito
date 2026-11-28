@@ -1,4 +1,5 @@
 from flask import Flask, render_template
+from flask_wtf.csrf import CSRFProtect
 import os
 from database import init_db, db
 from controllers import auth_bp
@@ -10,8 +11,6 @@ from services import UsuarioFacade
 from oferta_controllers import oferta_bp
 from plan_controller import plan_bp
 from admin_controllers import admin_bp
-from datetime import date
-from models import Visita
 from categoria_api import categoria_bp
 
 def create_app(test_config=None):
@@ -22,7 +21,13 @@ def create_app(test_config=None):
     if not app.config.get("SECRET_KEY"):
         raise RuntimeError("Definir SECRET_KEY en el entorno")
 
+    app.config.setdefault("WTF_CSRF_ENABLED", not app.testing)
+    app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
+    app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
+    app.config.setdefault("SESSION_COOKIE_SECURE", os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true")
+    app.config.setdefault("ENABLE_VIP_DEMO", os.getenv("ENABLE_VIP_DEMO", "false").lower() == "true")
     init_db(app)
+    CSRFProtect(app)
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -38,16 +43,8 @@ def create_app(test_config=None):
 
     @app.route("/")
     def index():
-        # Registrar visita
+        # GET no debe generar efectos de escritura en base de datos.
         u = UsuarioFacade.obtener_usuario_actual()
-        v = Visita(
-            fecha=date.today(),
-            path="/",
-            usuario_id=u.id if u else None,
-        )
-        db.session.add(v)
-        db.session.commit()
-
         return render_template("index.html", usuario=u)
 
     return app
