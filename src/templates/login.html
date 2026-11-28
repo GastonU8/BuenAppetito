@@ -17,6 +17,7 @@
                 <!-- acá dejás tu formulario de login tal como ya lo tenías -->
 <h2>Iniciar sesión</h2>
 <form method="post" action="{{ url_for('auth.login') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
         <label for="email" class="form-label">Correo electrónico</label>
         <input type="email" class="form-control" id="email" name="email" required>

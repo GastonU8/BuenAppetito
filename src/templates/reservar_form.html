@@ -7,6 +7,7 @@
 </p>
 
 <form method="post" action="{{ url_for('reserva.crear_reserva') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="restaurante_id" value="{{ restaurante.id }}">
 
     <div class="mb-3">

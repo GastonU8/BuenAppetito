@@ -11,6 +11,7 @@
 </h2>
 
 <form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="mb-3">
         <label for="nombre" class="form-label">Nombre del plato</label>
         <input type="text" class="form-control" id="nombre" name="nombre"

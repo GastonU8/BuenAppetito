@@ -35,15 +35,14 @@ def reservar_form(restaurante_id):
 @requiere_login
 def crear_reserva():
     usuario = UsuarioFacade.obtener_usuario_actual()
-    restaurante_id = int(request.form["restaurante_id"])
-
     try:
+        restaurante_id = int(request.form["restaurante_id"])
         fecha = datetime.strptime(request.form["fecha"], "%Y-%m-%d").date()
         hora = datetime.strptime(request.form["hora"], "%H:%M").time()
         personas = int(request.form["personas"])
     except (ValueError, KeyError):
         flash("Datos de reserva inválidos. Verificá la fecha, hora y cantidad de personas.", "danger")
-        return redirect(url_for("reserva.reservar_form", restaurante_id=restaurante_id))
+        return redirect(url_for("restaurant.listar_restaurantes"))
 
     reserva, error = reserva_service.crear_reserva(
         usuario, restaurante_id, fecha, hora, personas
@@ -86,47 +85,34 @@ def reservas_restaurante(restaurante_id):
     ).all()
 
     return render_template(
-        "reservas_restaurante.html",
+        "reservas_restaurantes.html",
         restaurante=restaurante,
         reservas=reservas
     )
 
-@reserva_bp.route("/reserva/<int:reserva_id>/estado/<nuevo_estado>")
+@reserva_bp.route("/reserva/<int:reserva_id>/estado/<nuevo_estado>", methods=["POST"])
 @requiere_login
 def cambiar_estado_reserva(reserva_id, nuevo_estado):
-    """
-    Permite al propietario confirmar/cancelar/completar
-    y permite al cliente cancelar sus propias reservas.
-    """
+    """Autorizar cada mutación por titularidad y rol reales."""
+    from flask import abort
+    from database import db
     usuario = UsuarioFacade.obtener_usuario_actual()
-    reserva = Reserva.query.get(reserva_id)
-
-    if not reserva:
-        flash("Reserva no encontrada", "danger")
-        return redirect(url_for("dashboard.dashboard_home"))
-
-    # Regla 1: El cliente solo puede cancelar sus reservas
+    reserva = db.session.get(Reserva, reserva_id)
+    if reserva is None:
+        abort(404)
     if usuario.rol == "CLIENTE":
-        if reserva.usuario_id != usuario.id:
-            flash("No puedes modificar reservas de otro usuario", "danger")
-            return redirect(url_for("dashboard.dashboard_home"))
-
-        if nuevo_estado != "CANCELADA":
-            flash("Solo puedes cancelar tus reservas", "warning")
-            return redirect(url_for("reserva.mis_reservas"))
-
-    # Regla 2: Propietario o Admin pueden cambiar cualquier estado
-    reserva_actualizada, error = ReservaEstadoService.cambiar_estado(reserva_id, nuevo_estado)
-
+        if reserva.usuario_id != usuario.id or nuevo_estado != "CANCELADA":
+            abort(403)
+    elif usuario.rol == "PROPIETARIO":
+        if reserva.restaurante.propietario_id != usuario.id:
+            abort(403)
+    elif usuario.rol != "ADMIN":
+        abort(403)
+    _, error = ReservaEstadoService.cambiar_estado(reserva_id, nuevo_estado)
     if error:
         flash(error, "danger")
     else:
         flash(f"Reserva actualizada a {nuevo_estado}", "success")
-
-    # Redirección según rol
     if usuario.rol == "CLIENTE":
         return redirect(url_for("reserva.mis_reservas"))
-    else:
-        return redirect(
-            url_for("reserva.reservas_restaurante", restaurante_id=reserva.restaurante_id)
-        )
+    return redirect(url_for("reserva.reservas_restaurante", restaurante_id=reserva.restaurante_id))

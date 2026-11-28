@@ -149,15 +149,26 @@ class ReservaEstadoService:
         if not reserva:
             return None, "La reserva no existe"
 
-        estados_validos = ["PENDIENTE", "CONFIRMADA", "CANCELADA", "COMPLETADA"]
-
-        if nuevo_estado not in estados_validos:
-            return None, "Estado inválido"
-
-        reserva.estado = nuevo_estado
+        transiciones = {
+            "PENDIENTE": {"CONFIRMADA", "CANCELADA"},
+            "CONFIRMADA": {"COMPLETADA", "CANCELADA"},
+            "CANCELADA": set(),
+            "COMPLETADA": set(),
+        }
+        if nuevo_estado not in transiciones.get(reserva.estado, set()):
+            return None, "Transición de estado no permitida"
+        anterior = reserva.estado
+        from sqlalchemy import update
+        resultado = db.session.execute(
+            update(Reserva)
+            .where(Reserva.id == reserva_id, Reserva.estado == anterior)
+            .values(estado=nuevo_estado)
+        )
+        if resultado.rowcount != 1:
+            db.session.rollback()
+            return None, "La reserva cambió; actualizar la pantalla"
         db.session.commit()
-
-        return reserva, None
+        return db.session.get(Reserva, reserva_id), None
 
 
 # ========== SERVICIO DE REPORTES/DASHBOARD ==========
