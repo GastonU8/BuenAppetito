@@ -128,6 +128,10 @@ class ReservaService(Subject):
                         estado="PENDIENTE")
         db.session.add(nueva)
         db.session.commit()
+        # Integración opt-in con SMTP externo. Un fallo de correo no revierte
+        # la reserva; la entrega garantizada queda pendiente para producción.
+        from notification_service import notificar_reserva
+        notificar_reserva(nueva)
         self.notify({"restaurante": restaurante.nombre, "fecha": fecha,
                      "hora": hora, "personas": personas})
         return nueva, None
