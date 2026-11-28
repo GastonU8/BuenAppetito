@@ -31,3 +31,29 @@ Permisos siempre verificados en backend y por propiedad del recurso. Formularios
 
 ## Limitaciones pendientes
 Capacidad actualmente calculada por igualdad exacta de hora; aún no se evita sobreventa bajo solicitudes concurrentes. SMTP externo real y despliegue público no verificados. Auditoría de accesibilidad, integración y rendimiento pendientes.
+
+## Criterios de aceptación — Dado / Cuando / Entonces
+
+**H1 — Autenticación y permisos:** Dado un visitante no autenticado, cuando completa el registro con datos válidos, entonces se genera una cuenta CLIENTE, nunca PROPIETARIO o ADMIN. Error: si el correo ya existe, se rechaza sin duplicarlo.
+
+**H2 — Consulta gastronómica:** Dado un cliente autenticado y restaurantes cargados, cuando busca por nombre, cocina o plato, entonces visualiza los establecimientos coincidentes y puede abrir sus menús. Error: cuando no existen coincidencias, la interfaz informa que no hay resultados.
+
+**H3 — Solicitud de reserva:** Dado un restaurante con cupos disponibles en una franja, cuando el cliente solicita una reserva futura y una cantidad positiva de personas, entonces el sistema registra la reserva en estado PENDIENTE. Error: si la solicitud excede el cupo de la franja, se rechaza y no se almacena.
+
+**H4 — Gestión de reservas y permisos:** Dado un propietario autenticado y una reserva de su restaurante, cuando confirma o cancela una reserva en un estado que lo permite, entonces el nuevo estado se almacena. Error: un propietario de otro restaurante recibe una denegación; una reserva COMPLETADA o CANCELADA no admite nuevas transiciones.
+
+**H5 — CRUD de categorías:** Dado un ADMIN autenticado con token CSRF válido, cuando crea una categoría con nombre y slug no repetido, entonces se almacena y puede editarla o eliminarla si no tiene restaurantes asociados. Error: slug duplicado devuelve 409.
+
+## Reglas de negocio y alcance negativo
+- En esta versión las reservas se asignan por **capacidad de personas y franja horaria exacta**, no por mesas físicas individuales.
+- El flujo de pago VIP es solamente demostrativo, se deshabilita por defecto y no procesa cobros reales.
+- No se implementan delivery, pagos online, chat ni aplicación móvil nativa.
+- Las notificaciones SMTP no equivalen a entrega garantizada.
+- La protección de reservas concurrentes todavía no está completada; no afirmar disponibilidad en tiempo real fiable.
+
+## Requisitos de calidad medibles pendientes de evidencia
+- Control de permisos mediante pruebas de tres roles (incluye acceso a recursos ajenos).
+- Verificación responsive a ancho de 375 px y navegación por teclado sin pérdida de funcionalidad.
+- Comprobación de formularios con error, carga vacía, éxito y reintento.
+- Prueba de dos reservas simultáneas sobre la última capacidad disponible en la base de despliegue.
+- URL de producción accesible externamente y demo completa de cliente a propietario.
