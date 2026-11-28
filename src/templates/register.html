@@ -14,6 +14,7 @@
                 <h3 class="text-center mb-3">Crear cuenta</h3>
 
                 <form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
                         <label class="form-label">Nombre de usuario</label>
                         <input type="text" name="nombre_usuario" class="form-control" required>
@@ -26,20 +27,10 @@
 
                     <div class="mb-3">
                         <label class="form-label">Contraseña</label>
-                        <input type="password" name="password" class="form-control" required>
+                        <input type="password" name="password" class="form-control" minlength="8" required>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Tipo de cuenta</label>
-                        <select class="form-select" name="rol" required>
-                            <option value="CLIENTE" selected>
-                                Quiero reservar en restaurantes (Cliente)
-                            </option>
-                            <option value="PROPIETARIO">
-                                Soy dueño y quiero registrar mis restaurantes (Propietario)
-                            </option>
-                        </select>
-                    </div>
+                    <p class="small text-muted">El registro crea una cuenta Cliente. Un administrador podrá habilitar el rol Propietario.</p>
 
                     <button type="submit" class="btn btn-primary w-100">
                         Registrarme
