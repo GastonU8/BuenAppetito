@@ -1,9 +1,9 @@
 name: BuenAppetito Etapa 3 - Tests
 on:
   push:
-    branches: [adaptacion-mdw-2026, "feat/**"]
+    branches: [adaptacion-mdw-2026, "feat/**", "fix/**"]
   pull_request:
-    branches: [main, adaptacion-mdw-2026]
+    branches: [main, adaptacion-mdw-2026, "feat/**"]
 jobs:
   test:
     runs-on: ubuntu-latest
