@@ -1,6 +1,24 @@
 from datetime import datetime
 from database import db
 
+# Relación N:N explícita: un restaurante puede tener varias categorías
+# y una categoría puede identificar a múltiples restaurantes.
+restaurante_categorias = db.Table(
+    "restaurante_categorias",
+    db.Column("restaurante_id", db.Integer, db.ForeignKey("restaurantes.id", ondelete="CASCADE"), primary_key=True),
+    db.Column("categoria_id", db.Integer, db.ForeignKey("categorias.id", ondelete="CASCADE"), primary_key=True),
+)
+
+class Categoria(db.Model):
+    __tablename__ = "categorias"
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(80), nullable=False)
+    slug = db.Column(db.String(80), unique=True, nullable=False)
+    restaurantes = db.relationship(
+        "Restaurante", secondary=restaurante_categorias, back_populates="categorias"
+    )
+
+
 
 class Usuario(db.Model):
     __tablename__ = "usuarios"
@@ -45,6 +63,7 @@ class Restaurante(db.Model):
 
     propietario = db.relationship("Usuario", backref="restaurantes_propietario")
     reservas = db.relationship("Reserva", back_populates="restaurante")
+    categorias = db.relationship("Categoria", secondary=restaurante_categorias, back_populates="restaurantes")
 
     def __repr__(self):
         return f"<Restaurante {self.nombre} ({self.tipo_cocina})>"
