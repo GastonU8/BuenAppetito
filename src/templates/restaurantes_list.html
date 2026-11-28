@@ -25,7 +25,7 @@
         {% for r in restaurantes %}
             <tr>
                 <td>{{ r.nombre }}</td>
-                <td>{{ r.tipo_cocina }}</td>
+                <td>{{ r.tipo_cocina }}{% if r.categorias %}<div class="small text-muted">{{ r.categorias | map(attribute='nombre') | join(', ') }}</div>{% endif %}</td>
                 <td>{{ r.capacidad_total }}</td>
                     <td>
                         <a class="btn btn-sm btn-outline-primary me-1"
