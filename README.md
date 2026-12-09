@@ -1,0 +1,68 @@
+# BuenAppetito — Trabajo final de Desarrollo Web UAI 2026
+
+Sistema de reservas gastronómicas desarrollado con **Flask**, **SQLAlchemy**,
+**Jinja/Bootstrap**, **Alembic** y **pytest**. Proyecto recuperado de la
+documentación académica original y ampliado con roles, API REST y pruebas.
+
+## Funcionalidades
+- Registro de cliente e inicio de sesión.
+- Roles CLIENTE, PROPIETARIO y ADMIN con autorización en servidor.
+- Restaurantes, menús/platos, ofertas, cupones y categorías N:N.
+- Búsqueda, solicitud, consulta, confirmación y cancelación de reservas.
+- Bloqueo transaccional de la fila del restaurante para reducir la sobreventa.
+- Notificación opcional SMTP de reserva en estado PENDIENTE.
+- API HTTP y tests en GitHub Actions.
+
+## Ejecutar en Windows PowerShell
+
+Requiere Python 3.12 y Git instalados.
+
+```powershell
+git clone https://github.com/GastonU8/BuenAppetito.git
+cd BuenAppetito
+git switch feat/turnos-atomicos-api-2026
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+$env:SECRET_KEY = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$env:PYTHONPATH = "src"
+$env:FLASK_APP = "app:create_app"
+$env:DATABASE_URL = "sqlite:///buenappetito-dev.db"
+flask db upgrade
+flask run
+```
+
+Abrir http://127.0.0.1:5000. Para pruebas nuevas usar exclusivamente una
+BD de desarrollo o de tests; no aplicar migraciones sin respaldo sobre la
+BD original.
+
+## Pruebas
+
+```powershell
+python -m pytest -q tests
+```
+
+El pipeline de GitHub Actions instala dependencias, verifica sintaxis, crea
+el esquema mediante migraciones y ejecuta pytest.
+
+## Documentación
+- [Especificación funcional](docs/spec.md)
+- [Contrato de reservas](docs/CONTRATO_RESERVAS.md)
+- [API de categorías](docs/API_ETAPA3.md)
+- [Auditoría de requisitos](docs/AUDITORIA_MDW_2026.md)
+- [Decisiones de arquitectura](docs/adr/0001-flask-mvc.md)
+
+## Avisos de seguridad y alcance
+- La rama `main` conserva la versión histórica. La versión académica
+  requiere integrar PR #1, #2 y #3 en orden de dependencias, con revisión.
+- No se garantiza aún disponibilidad por mesas físicas ni solapes entre
+  franjas. Los cupos se calculan por restaurante, fecha y hora exacta.
+- La estrategia de bloqueo debe validarse en PostgreSQL antes de publicar
+  con múltiples instancias. No se ha verificado URL de producción.
+- El email SMTP necesita configuración externa. **No** ingresar secretos
+  en Git.
+- Hay una base SQLite y bytecode versionados en el historial anterior.
+  Deben auditarse y retirarse del repositorio antes de publicar cualquier
+  dato real.
+- Los formularios son protegidos con CSRF en esta rama; las mutaciones API
+  requieren cookie de sesión y `X-CSRFToken`.
