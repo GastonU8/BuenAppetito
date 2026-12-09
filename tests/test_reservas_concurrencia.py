@@ -106,3 +106,38 @@ def test_api_informa_disponibilidad_y_rechaza_409(escenario):
     rechazada = client.post("/api/v1/reservas", json=payload)
     assert rechazada.status_code == 409
     assert client.get(url).json["disponibles"] == 0
+
+
+def test_api_csrf_requerido_con_configuracion_real(escenario):
+    app, ids, rid = escenario
+    app.config["WTF_CSRF_ENABLED"] = True
+    cliente = app.test_client()
+    with cliente.session_transaction() as sesion:
+        sesion["usuario_id"] = ids[2]
+    fecha = (date.today() + timedelta(days=5)).isoformat()
+    datos = {"restaurante_id": rid, "fecha": fecha, "hora": "20:00", "personas": 2}
+    sin_token = cliente.post("/api/v1/reservas", json=datos)
+    assert sin_token.status_code == 400
+    token = cliente.get("/api/v1/csrf")
+    assert token.status_code == 200
+    creada = cliente.post("/api/v1/reservas", json=datos,
+                          headers={"X-CSRFToken": token.json["csrf_token"]})
+    assert creada.status_code == 201
+    assert creada.json["usuario_id"] == ids[2]
+    propias = cliente.get("/api/v1/reservas/mias")
+    assert propias.status_code == 200
+    assert len(propias.json) == 1
+
+
+def test_disponibilidad_libera_cancelaciones(escenario):
+    app, ids, rid = escenario
+    fecha, hora = date.today() + timedelta(days=2), time(20, 0)
+    with app.app_context():
+        usuario = db.session.get(Usuario, ids[1])
+        reserva, error = ReservaService().crear_reserva(usuario, rid, fecha, hora, 3)
+        assert reserva and error is None
+        assert ReservaService.disponibilidad(rid, fecha, hora) == 0
+        from services import ReservaEstadoService
+        _, problema = ReservaEstadoService.cambiar_estado(reserva.id, "CANCELADA")
+        assert problema is None
+        assert ReservaService.disponibilidad(rid, fecha, hora) == 3
