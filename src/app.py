@@ -12,6 +12,7 @@ from oferta_controllers import oferta_bp
 from plan_controller import plan_bp
 from admin_controllers import admin_bp
 from categoria_api import categoria_bp
+from reserva_api import reserva_api_bp
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -38,6 +39,7 @@ def create_app(test_config=None):
     app.register_blueprint(plan_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(categoria_bp)
+    app.register_blueprint(reserva_api_bp)
 
 
 
