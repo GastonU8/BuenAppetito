@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta, time
 from functools import wraps
 from flask import session, redirect, url_for, flash
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import func
+from sqlalchemy import func, update
 from database import db
 from models import Usuario, Restaurante, Reserva, Suscripcion, Cupon
 from observer import Subject
@@ -103,8 +103,25 @@ class ReservaService(Subject):
     def __init__(self):
         super().__init__()
 
+    @staticmethod
+    def disponibilidad(restaurante_id, fecha, hora):
+        """Consulta informativa: la disponibilidad definitiva se revalida al crear."""
+        restaurante = db.session.get(Restaurante, restaurante_id)
+        if restaurante is None:
+            return None
+        ocupadas = (db.session.query(func.coalesce(func.sum(Reserva.numero_personas), 0))
+                    .filter(Reserva.restaurante_id == restaurante_id,
+                            Reserva.fecha == fecha, Reserva.hora == hora,
+                            Reserva.estado.in_(("PENDIENTE", "CONFIRMADA"))).scalar())
+        return max(restaurante.capacidad_total - int(ocupadas), 0)
+
     def crear_reserva(self, usuario, restaurante_id, fecha, hora, personas):
-        """Capacidad por franja. FALTA protección atómica concurrente en Etapa 4."""
+        """Serializa escritores mediante UPDATE de fila del restaurante.
+
+        UPDATE toma bloqueo de escritura en SQLite y bloqueo de fila en
+        PostgreSQL. La suma posterior y el INSERT ocurren en la misma
+        transacción. No mover el commit ni la suma fuera del bloqueo.
+        """
         if not usuario or not usuario.activo:
             return None, "El usuario no está activo"
         if type(personas) is not int or personas < 1:
@@ -113,23 +130,39 @@ class ReservaService(Subject):
             return None, "Fecha u hora inválidas"
         if datetime.combine(fecha, hora) <= datetime.now():
             return None, "La fecha y hora deben ser futuras"
-        restaurante = db.session.get(Restaurante, restaurante_id)
-        if restaurante is None:
-            return None, "El restaurante no existe"
-        ocupadas = (db.session.query(func.coalesce(func.sum(Reserva.numero_personas), 0))
-                    .filter(Reserva.restaurante_id == restaurante_id,
-                            Reserva.fecha == fecha, Reserva.hora == hora,
-                            Reserva.estado.in_(("PENDIENTE", "CONFIRMADA")))
-                    .scalar())
-        if personas + int(ocupadas) > restaurante.capacidad_total:
-            return None, "No hay capacidad suficiente para esa franja"
-        nueva = Reserva(usuario_id=usuario.id, restaurante_id=restaurante_id,
-                        fecha=fecha, hora=hora, numero_personas=personas,
-                        estado="PENDIENTE")
-        db.session.add(nueva)
-        db.session.commit()
-        # Integración opt-in con SMTP externo. Un fallo de correo no revierte
-        # la reserva; la entrega garantizada queda pendiente para producción.
+
+        # Para SQLite, el primer statement que escribe consigue el
+        # bloqueo de escritura. Para PostgreSQL, bloquea esta fila.
+        # La capacidad no se modifica; se usa la fila como mutex.
+        try:
+            locked = db.session.execute(
+                update(Restaurante)
+                .where(Restaurante.id == restaurante_id)
+                .values(capacidad_total=Restaurante.capacidad_total)
+            )
+            if locked.rowcount != 1:
+                db.session.rollback()
+                return None, "El restaurante no existe"
+
+            restaurante = db.session.get(Restaurante, restaurante_id)
+            ocupadas = (db.session.query(func.coalesce(func.sum(Reserva.numero_personas), 0))
+                        .filter(Reserva.restaurante_id == restaurante_id,
+                                Reserva.fecha == fecha, Reserva.hora == hora,
+                                Reserva.estado.in_(("PENDIENTE", "CONFIRMADA")))
+                        .scalar())
+            if personas + int(ocupadas) > restaurante.capacidad_total:
+                db.session.rollback()
+                return None, "No hay capacidad suficiente para esa franja"
+
+            nueva = Reserva(usuario_id=usuario.id, restaurante_id=restaurante_id,
+                            fecha=fecha, hora=hora, numero_personas=personas,
+                            estado="PENDIENTE")
+            db.session.add(nueva)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
         from notification_service import notificar_reserva
         notificar_reserva(nueva)
         self.notify({"restaurante": restaurante.nombre, "fecha": fecha,
