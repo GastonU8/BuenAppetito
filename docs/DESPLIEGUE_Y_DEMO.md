@@ -61,3 +61,11 @@ El aforo es por hora exacta, no por ocupación de mesas durante intervalos
 que puedan solaparse. Las pruebas concurrentes se ejecutaron sobre SQLite;
 falta validación sobre PostgreSQL del proveedor real. No hay URL pública,
 ni confirmación de SMTP real, ni constancia de review humano, a esta fecha.
+
+## Test de concurrencia sobre PostgreSQL real (CI)
+La job `postgres-concurrency` de GitHub Actions inicia PostgreSQL 16
+temporal en un servicio Docker, ejecuta `flask db upgrade` y llama diez
+veces al servicio de reservas en hilos separados. La aserción correcta es
+**3 aprobadas + 7 rechazadas = 3 plazas ocupadas**, sin HTTP 500.
+La prueba no reemplaza la validación manual del hosting, pero comprueba
+la misma tecnología de base que usará la versión desplegada.
