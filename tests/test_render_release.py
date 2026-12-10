@@ -18,3 +18,12 @@ def test_no_hay_password_en_blueprint():
     content = (REPO / "render.yaml").read_text(encoding="utf-8")
     assert "SMTP_PASSWORD:" not in content
     assert "SECRET_KEY: " not in content
+
+
+def test_blueprint_exige_revisar_planes_y_no_despliega_solo():
+    source = (REPO / "render.yaml").read_text(encoding="utf-8")
+    assert "plan: 0.5c-512mb" in source
+    assert "plan: 0.1c-256mb" in source
+    assert "postgresMajorVersion: \"16\"" in source
+    assert "autoDeployTrigger: off" in source
+    assert "ipAllowList: []" in source

@@ -6,6 +6,11 @@ services:
     name: buenappetito-web
     runtime: python
     branch: main
+    # PLAN PAGO explícito para habilitar preDeployCommand. NO crear
+    # sin revisar los cargos y autorizar el alta en el proveedor.
+    plan: 0.5c-512mb
+    # No publicar automáticamente después de aprobar un PR.
+    autoDeployTrigger: off
     buildCommand: pip install -r requirements.txt
     preDeployCommand: PYTHONPATH=src FLASK_APP=app:create_app flask db upgrade
     startCommand: gunicorn --chdir src --bind 0.0.0.0:$PORT "app:create_app()"
@@ -25,5 +30,10 @@ services:
           property: connectionString
 databases:
   - name: buenappetito-db
+    # PLAN PAGO explícito: mantiene la base sin expiración de 30 días.
+    plan: 0.1c-256mb
+    postgresMajorVersion: "16"
+    # Solo conexiones internas desde servicios de Render.
+    ipAllowList: []
     databaseName: buenappetito
     user: buenappetito_app

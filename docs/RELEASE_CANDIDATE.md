@@ -58,3 +58,11 @@ No ejecutar una base de datos SQLite del historial del repositorio.
 No incorpora pagos reales, delivery ni asignación de mesa específica.
 Disponibilidad por fecha y hora exactas, sin solapes de duración. Esa
 limitación debe explicarse en la defensa, no ocultarse.
+
+
+## Control preventivo de archivos y planes (10/12/2026)
+Se incorporó \`scripts/repo_hygiene.py\` como paso de CI, y un informe
+de riesgo del SQLite histórico y condiciones del hosting:
+[SEGURIDAD_Y_DESPLIEGUE.md](SEGURIDAD_Y_DESPLIEGUE.md).
+El blueprint declara planes pagos y desactiva el despliegue automático.
+El SMTP queda protegido también frente a errores de composición del mensaje.

@@ -12,35 +12,43 @@ from email.message import EmailMessage
 logger = logging.getLogger(__name__)
 
 def notificar_reserva(reserva):
+    """No permitimos que problemas de correo interrumpan una reserva guardada.
+
+    La reserva ya está confirmada en la base en estado PENDIENTE.
+    Esta función nunca debe mostrar credenciales ni causar error HTTP 500.
+    """
     host = os.environ.get("SMTP_HOST")
     sender = os.environ.get("SMTP_FROM")
     if not host or not sender:
-        logger.info("Correo no configurado; no se envía confirmación para reserva %s", reserva.id)
+        logger.info("SMTP no configurado para reserva %s", reserva.id)
         return False
-    if not reserva.usuario.email:
-        return False
-    mensaje = EmailMessage()
-    mensaje["From"] = sender
-    mensaje["To"] = reserva.usuario.email
-    mensaje["Subject"] = f"BuenAppetito: reserva #{reserva.id}"
-    mensaje.set_content(
-        f"Tu solicitud de reserva #{reserva.id} fue registrada con estado {reserva.estado}.\n"
-        f"Restaurante: {reserva.restaurante.nombre}\n"
-        f"Fecha: {reserva.fecha.isoformat()}\n"
-        f"Hora: {reserva.hora.strftime('%H:%M')}\n"
-        f"Personas: {reserva.numero_personas}\n"
-        "El restaurante podrá confirmar la reserva posteriormente."
-    )
     try:
-        with smtplib.SMTP(host, int(os.environ.get("SMTP_PORT", "587")), timeout=8) as smtp:
+        destination = reserva.usuario.email if reserva.usuario else None
+        if not destination:
+            return False
+        mensaje = EmailMessage()
+        mensaje["From"] = sender
+        mensaje["To"] = destination
+        mensaje["Subject"] = f"BuenAppetito: reserva #{reserva.id}"
+        mensaje.set_content(
+            f"Tu solicitud de reserva #{reserva.id} fue registrada con estado {reserva.estado}.\n"
+            f"Restaurante: {reserva.restaurante.nombre}\n"
+            f"Fecha: {reserva.fecha.isoformat()}\n"
+            f"Hora: {reserva.hora.strftime('%H:%M')}\n"
+            f"Personas: {reserva.numero_personas}\n"
+            "El restaurante podrá confirmar la reserva posteriormente."
+        )
+        with smtplib.SMTP(host, int(os.environ.get("SMTP_PORT", "587")), timeout=8) as client:
             if os.environ.get("SMTP_USE_TLS", "true").lower() == "true":
-                smtp.starttls()
+                client.starttls()
             username = os.environ.get("SMTP_USERNAME")
             password = os.environ.get("SMTP_PASSWORD")
             if username and password:
-                smtp.login(username, password)
-            smtp.send_message(mensaje)
+                client.login(username, password)
+            client.send_message(mensaje)
         return True
-    except (smtplib.SMTPException, OSError, ValueError):
-        logger.exception("Error enviando confirmación de reserva %s", reserva.id)
+    except Exception:
+        # El envío es una funcionalidad secundaria tras el commit.
+        # Logger no imprime contraseñas, tokens ni cuerpo del mensaje.
+        logger.exception("Falló notificación de la reserva %s", reserva.id)
         return False
