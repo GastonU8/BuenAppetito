@@ -1,8 +1,8 @@
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, time
 from functools import wraps
 from flask import session, redirect, url_for, flash
 from werkzeug.security import generate_password_hash, check_password_hash
-from sqlalchemy import func
+from sqlalchemy import func, update
 from database import db
 from models import Usuario, Restaurante, Reserva, Suscripcion, Cupon
 from observer import Subject
@@ -17,6 +17,9 @@ class UsuarioFacade:
 
     @staticmethod
     def registrar_usuario(nombre_usuario, email, password, rol="CLIENTE"):
+        # El alta pública jamás debe permitir privilegios administrativos.
+        if rol != "CLIENTE":
+            return None, "El rol debe ser asignado por un administrador"
         # Validar si ya existe el usuario
         if Usuario.query.filter_by(email=email).first():
             return None, "El email ya está registrado"
@@ -40,7 +43,7 @@ class UsuarioFacade:
     def autenticar(email, password):
         usuario = Usuario.query.filter_by(email=email).first()
 
-        if usuario and check_password_hash(usuario.password_hash, password):
+        if usuario and usuario.activo and check_password_hash(usuario.password_hash, password):
             session["usuario_id"] = usuario.id
             session["usuario_rol"] = usuario.rol
             session["usuario_nombre"] = usuario.nombre_usuario
@@ -71,7 +74,7 @@ def requiere_login(f):
     """Exige que haya un usuario logueado."""
     @wraps(f)
     def wrapper(*args, **kwargs):
-        if "usuario_id" not in session:
+        if not UsuarioFacade.obtener_usuario_actual() or not UsuarioFacade.obtener_usuario_actual().activo:
             flash("Debes iniciar sesión", "warning")
             return redirect(url_for("auth.login"))
         return f(*args, **kwargs)
@@ -83,7 +86,8 @@ def requiere_rol(*roles_permitidos):
     def decorator(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
-            rol = session.get("usuario_rol")
+            usuario = UsuarioFacade.obtener_usuario_actual()
+            rol = usuario.rol if usuario and usuario.activo else None
             if rol not in roles_permitidos:
                 flash("No tienes permisos para acceder a esta sección", "danger")
                 return redirect(url_for("index"))
@@ -102,50 +106,71 @@ class ReservaService(Subject):
     def __init__(self):
         super().__init__()
 
-    def crear_reserva(self, usuario, restaurante_id, fecha, hora, personas):
-        restaurante = Restaurante.query.get(restaurante_id)
-
+    @staticmethod
+    def disponibilidad(restaurante_id, fecha, hora):
+        """Consulta informativa: la disponibilidad definitiva se revalida al crear."""
+        restaurante = db.session.get(Restaurante, restaurante_id)
         if restaurante is None:
-            return None, "El restaurante no existe"
+            return None
+        ocupadas = (db.session.query(func.coalesce(func.sum(Reserva.numero_personas), 0))
+                    .filter(Reserva.restaurante_id == restaurante_id,
+                            Reserva.fecha == fecha, Reserva.hora == hora,
+                            Reserva.estado.in_(("PENDIENTE", "CONFIRMADA"))).scalar())
+        return max(restaurante.capacidad_total - int(ocupadas), 0)
 
-        # Calcular personas ya reservadas en ese restaurante, fecha y hora
-        reservas_existentes = Reserva.query.filter_by(
-            restaurante_id=restaurante_id,
-            fecha=fecha,
-            hora=hora
-        ).all()
+    def crear_reserva(self, usuario, restaurante_id, fecha, hora, personas):
+        """Serializa escritores mediante UPDATE de fila del restaurante.
 
-        total_personas_reservadas = sum(r.numero_personas for r in reservas_existentes)
+        UPDATE toma bloqueo de escritura en SQLite y bloqueo de fila en
+        PostgreSQL. La suma posterior y el INSERT ocurren en la misma
+        transacción. No mover el commit ni la suma fuera del bloqueo.
+        """
+        if not usuario or not usuario.activo:
+            return None, "El usuario no está activo"
+        if type(personas) is not int or personas < 1:
+            return None, "El número de personas debe ser positivo"
+        if not isinstance(fecha, date) or not isinstance(hora, time):
+            return None, "Fecha u hora inválidas"
+        if datetime.combine(fecha, hora) <= datetime.now():
+            return None, "La fecha y hora deben ser futuras"
 
-        if total_personas_reservadas + personas > restaurante.capacidad_total:
-            return None, (
-                "No hay capacidad suficiente para esa franja horaria. "
-                f"Capacidad total: {restaurante.capacidad_total}, "
-                f"ya reservadas: {total_personas_reservadas}."
+        # Para SQLite, el primer statement que escribe consigue el
+        # bloqueo de escritura. Para PostgreSQL, bloquea esta fila.
+        # La capacidad no se modifica; se usa la fila como mutex.
+        try:
+            locked = db.session.execute(
+                update(Restaurante)
+                .where(Restaurante.id == restaurante_id)
+                .values(capacidad_total=Restaurante.capacidad_total)
             )
+            if locked.rowcount != 1:
+                db.session.rollback()
+                return None, "El restaurante no existe"
 
-        nueva_reserva = Reserva(
-            usuario_id=usuario.id,
-            restaurante_id=restaurante_id,
-            fecha=fecha,
-            hora=hora,
-            numero_personas=personas,
-            estado="PENDIENTE"
-        )
+            restaurante = db.session.get(Restaurante, restaurante_id)
+            ocupadas = (db.session.query(func.coalesce(func.sum(Reserva.numero_personas), 0))
+                        .filter(Reserva.restaurante_id == restaurante_id,
+                                Reserva.fecha == fecha, Reserva.hora == hora,
+                                Reserva.estado.in_(("PENDIENTE", "CONFIRMADA")))
+                        .scalar())
+            if personas + int(ocupadas) > restaurante.capacidad_total:
+                db.session.rollback()
+                return None, "No hay capacidad suficiente para esa franja"
 
-        db.session.add(nueva_reserva)
-        db.session.commit()
+            nueva = Reserva(usuario_id=usuario.id, restaurante_id=restaurante_id,
+                            fecha=fecha, hora=hora, numero_personas=personas,
+                            estado="PENDIENTE")
+            db.session.add(nueva)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
 
-        # Notificar observadores (más adelante podemos agregar lógica real)
-        data = {
-            "restaurante": restaurante.nombre,
-            "fecha": fecha,
-            "hora": hora,
-            "personas": personas
-        }
-        self.notify(data)
-
-        return nueva_reserva, None
+        from notification_service import notificar_reserva
+        notificar_reserva(nueva)
+        self.notify({"restaurante": restaurante.nombre, "fecha": fecha,
+                     "hora": hora, "personas": personas})
+        return nueva, None
 
 
 # ========== SERVICIO DE ESTADO DE RESERVAS ==========
@@ -160,15 +185,26 @@ class ReservaEstadoService:
         if not reserva:
             return None, "La reserva no existe"
 
-        estados_validos = ["PENDIENTE", "CONFIRMADA", "CANCELADA", "COMPLETADA"]
-
-        if nuevo_estado not in estados_validos:
-            return None, "Estado inválido"
-
-        reserva.estado = nuevo_estado
+        transiciones = {
+            "PENDIENTE": {"CONFIRMADA", "CANCELADA"},
+            "CONFIRMADA": {"COMPLETADA", "CANCELADA"},
+            "CANCELADA": set(),
+            "COMPLETADA": set(),
+        }
+        if nuevo_estado not in transiciones.get(reserva.estado, set()):
+            return None, "Transición de estado no permitida"
+        anterior = reserva.estado
+        from sqlalchemy import update
+        resultado = db.session.execute(
+            update(Reserva)
+            .where(Reserva.id == reserva_id, Reserva.estado == anterior)
+            .values(estado=nuevo_estado)
+        )
+        if resultado.rowcount != 1:
+            db.session.rollback()
+            return None, "La reserva cambió; actualizar la pantalla"
         db.session.commit()
-
-        return reserva, None
+        return db.session.get(Reserva, reserva_id), None
 
 
 # ========== SERVICIO DE REPORTES/DASHBOARD ==========

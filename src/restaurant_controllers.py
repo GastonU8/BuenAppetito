@@ -3,7 +3,7 @@ from services import requiere_login, requiere_rol
 from database import db
 from models import Restaurante, Plato
 from services import UsuarioFacade
-from sqlalchemy import or_
+from domain_validation import restaurante as validar_restaurante, DatoInvalido
 
 restaurant_bp = Blueprint("restaurant", __name__)
 
@@ -22,18 +22,14 @@ def listar_restaurantes():
 @requiere_rol("PROPIETARIO", "ADMIN")
 def crear_restaurante():
     if request.method == "POST":
-        nombre = request.form["nombre"]
-        tipo_cocina = request.form["tipo_cocina"]
-        capacidad_total = int(request.form["capacidad_total"])
+        try:
+            datos = validar_restaurante(request.form)
+        except DatoInvalido as error:
+            flash(str(error), "danger")
+            return render_template("restaurante_form.html"), 400
 
         propietario = UsuarioFacade.obtener_usuario_actual()
-
-        nuevo = Restaurante(
-            nombre=nombre,
-            tipo_cocina=tipo_cocina,
-            capacidad_total=capacidad_total,
-            propietario_id=propietario.id
-        )
+        nuevo = Restaurante(**datos, propietario_id=propietario.id)
 
         db.session.add(nuevo)
         db.session.commit()

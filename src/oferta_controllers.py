@@ -1,10 +1,11 @@
-from datetime import date, datetime
+from datetime import date
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 
 from services import requiere_login, requiere_rol, UsuarioFacade
 from database import db
 from models import Restaurante, Oferta
+from domain_validation import oferta as validar_oferta, DatoInvalido
 
 oferta_bp = Blueprint("oferta", __name__)
 
@@ -68,23 +69,11 @@ def crear_oferta(restaurante_id):
 
     if request.method == "POST":
         try:
-            titulo = request.form["titulo"]
-            descripcion = request.form.get("descripcion", "")
-            descuento = float(request.form["descuento_porcentaje"])
-            fecha_inicio = datetime.strptime(request.form["fecha_inicio"], "%Y-%m-%d").date()
-            fecha_fin = datetime.strptime(request.form["fecha_fin"], "%Y-%m-%d").date()
-        except (KeyError, ValueError):
-            flash("Datos de oferta inválidos", "danger")
-            return redirect(url_for("oferta.crear_oferta", restaurante_id=restaurante.id))
-
-        nueva = Oferta(
-            titulo=titulo,
-            descripcion=descripcion,
-            descuento_porcentaje=descuento,
-            fecha_inicio=fecha_inicio,
-            fecha_fin=fecha_fin,
-            restaurante_id=restaurante.id,
-        )
+            datos = validar_oferta(request.form)
+        except DatoInvalido as error:
+            flash(str(error), "danger")
+            return render_template("oferta_form.html", restaurante=restaurante, oferta=None), 400
+        nueva = Oferta(**datos, restaurante_id=restaurante.id)
         db.session.add(nueva)
         db.session.commit()
 
@@ -114,14 +103,12 @@ def editar_oferta(oferta_id):
 
     if request.method == "POST":
         try:
-            oferta.titulo = request.form["titulo"]
-            oferta.descripcion = request.form.get("descripcion", "")
-            oferta.descuento_porcentaje = float(request.form["descuento_porcentaje"])
-            oferta.fecha_inicio = datetime.strptime(request.form["fecha_inicio"], "%Y-%m-%d").date()
-            oferta.fecha_fin = datetime.strptime(request.form["fecha_fin"], "%Y-%m-%d").date()
-        except (KeyError, ValueError):
-            flash("Datos de oferta inválidos", "danger")
-            return redirect(url_for("oferta.editar_oferta", oferta_id=oferta.id))
+            datos = validar_oferta(request.form)
+        except DatoInvalido as error:
+            flash(str(error), "danger")
+            return render_template("oferta_form.html", restaurante=restaurante, oferta=oferta), 400
+        for campo, valor in datos.items():
+            setattr(oferta, campo, valor)
 
         db.session.commit()
         flash("Oferta actualizada correctamente", "success")

@@ -11,7 +11,7 @@
                 <th>Plato</th>
                 <th>Descripción</th>
                 <th>Precio</th>
-                {% if session.get('usuario_rol') in ['PROPIETARIO', 'ADMIN'] %}
+                {% if (session.get('usuario_rol') == 'ADMIN' or (session.get('usuario_rol') == 'PROPIETARIO' and restaurante.propietario_id == session.get('usuario_id'))) %}
                     <th>Acciones</th>
                 {% endif %}
             </tr>
@@ -22,7 +22,7 @@
                     <td>{{ p.nombre }}</td>
                     <td>{{ p.descripcion }}</td>
                     <td>${{ "%.2f"|format(p.precio) }}</td>
-                    {% if session.get('usuario_rol') in ['PROPIETARIO', 'ADMIN'] %}
+                    {% if (session.get('usuario_rol') == 'ADMIN' or (session.get('usuario_rol') == 'PROPIETARIO' and restaurante.propietario_id == session.get('usuario_id'))) %}
                         <td>
                             <a class="btn btn-sm btn-outline-primary me-1"
                                href="{{ url_for('menu.editar_plato', plato_id=p.id) }}">
@@ -31,6 +31,7 @@
                             <form method="post"
                                   action="{{ url_for('menu.eliminar_plato', plato_id=p.id) }}"
                                   style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button class="btn btn-sm btn-outline-danger"
                                         onclick="return confirm('¿Eliminar este plato?')">
                                     Eliminar
@@ -54,8 +55,7 @@
         Volver a restaurantes
     </a>
 
-    {% if session.get('usuario_rol') in ['PROPIETARIO', 'ADMIN'] and
-          restaurante.propietario_id == session.get('usuario_id') %}
+    {% if session.get('usuario_rol') == 'ADMIN' or (session.get('usuario_rol') == 'PROPIETARIO' and restaurante.propietario_id == session.get('usuario_id')) %}
         <a class="btn btn-primary me-1"
            href="{{ url_for('menu.crear_plato', restaurante_id=restaurante.id) }}">
             + Agregar plato

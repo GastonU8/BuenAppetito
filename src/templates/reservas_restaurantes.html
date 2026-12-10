@@ -36,23 +36,26 @@
 
                         <!-- Confirmar -->
                         {% if r.estado == "PENDIENTE" %}
-                            <a href="{{ url_for('reserva.cambiar_estado_reserva',
-                                                reserva_id=r.id, nuevo_estado='CONFIRMADA') }}"
-                            class="btn btn-sm btn-success mt-1">Confirmar</a>
+                            <form method="post" action="{{ url_for('reserva.cambiar_estado_reserva', reserva_id=r.id, nuevo_estado='CONFIRMADA') }}" class="d-inline-block mt-1">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button type="submit" class="btn btn-sm btn-success">Confirmar</button>
+</form>
                         {% endif %}
 
                         <!-- Marcar como completada -->
                         {% if r.estado == "CONFIRMADA" %}
-                            <a href="{{ url_for('reserva.cambiar_estado_reserva',
-                                                reserva_id=r.id, nuevo_estado='COMPLETADA') }}"
-                            class="btn btn-sm btn-primary mt-1">Completada</a>
+                            <form method="post" action="{{ url_for('reserva.cambiar_estado_reserva', reserva_id=r.id, nuevo_estado='COMPLETADA') }}" class="d-inline-block mt-1">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button type="submit" class="btn btn-sm btn-primary">Completada</button>
+</form>
                         {% endif %}
 
                         <!-- Cancelar (siempre permitido) -->
-                        {% if r.estado != "CANCELADA" %}
-                            <a href="{{ url_for('reserva.cambiar_estado_reserva',
-                                                reserva_id=r.id, nuevo_estado='CANCELADA') }}"
-                            class="btn btn-sm btn-outline-danger mt-1">Cancelar</a>
+                        {% if r.estado in ["PENDIENTE", "CONFIRMADA"] %}
+                            <form method="post" action="{{ url_for('reserva.cambiar_estado_reserva', reserva_id=r.id, nuevo_estado='CANCELADA') }}" class="d-inline-block mt-1">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+</form>
                         {% endif %}
                     </td>
 

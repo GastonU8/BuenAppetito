@@ -36,11 +36,10 @@
 
                         {% if r.estado not in ["CANCELADA", "COMPLETADA"] %}
                             <br>
-                            <a href="{{ url_for('reserva.cambiar_estado_reserva',
-                                                reserva_id=r.id, nuevo_estado='CANCELADA') }}"
-                            class="btn btn-sm btn-outline-danger mt-1">
-                                Cancelar
-                            </a>
+                            <form method="post" action="{{ url_for('reserva.cambiar_estado_reserva', reserva_id=r.id, nuevo_estado='CANCELADA') }}" class="d-inline-block mt-1">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+</form>
                         {% endif %}
                     </td>
                 </tr>
