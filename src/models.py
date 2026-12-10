@@ -49,6 +49,10 @@ class Usuario(db.Model):
 
 class Restaurante(db.Model):
     __tablename__ = "restaurantes"
+    # El panel de propietario lista establecimientos por propietario_id.
+    __table_args__ = (
+        db.Index("ix_restaurantes_propietario", "propietario_id"),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(120), nullable=False)
@@ -71,6 +75,14 @@ class Restaurante(db.Model):
 
 class Reserva(db.Model):
     __tablename__ = "reservas"
+    # Índices compuestos para consultar aforo y el historial de un usuario.
+    # No crean restricciones nuevas; se mantienen mediante Alembic.
+    __table_args__ = (
+        db.Index("ix_reservas_rest_fecha_hora_estado",
+                 "restaurante_id", "fecha", "hora", "estado"),
+        db.Index("ix_reservas_usuario_fecha_hora",
+                 "usuario_id", "fecha", "hora"),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     fecha = db.Column(db.Date, nullable=False)
@@ -100,6 +112,9 @@ class Reserva(db.Model):
         )
 class Plato(db.Model):
     __tablename__ = "platos"
+    __table_args__ = (
+        db.Index("ix_platos_restaurante", "restaurante_id"),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(120), nullable=False)
