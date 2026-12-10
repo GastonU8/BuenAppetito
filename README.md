@@ -66,3 +66,35 @@ el esquema mediante migraciones y ejecuta pytest.
   dato real.
 - Los formularios son protegidos con CSRF en esta rama; las mutaciones API
   requieren cookie de sesión y `X-CSRFToken`.
+
+## Etapa 5 — Demostración y preparación de publicación
+
+Las pruebas de navegador recorren **login → menú → reserva → confirmación del
+propietario → cancelación del cliente**. Hay otro caso de error de capacidad
+y una inspección de pantalla móvil (375 px), usando Playwright/Chromium.
+
+Para ejecutarlas localmente:
+
+```powershell
+python -m pip install -r requirements-e2e.txt
+python -m playwright install chromium
+python -m pytest -q tests/e2e
+```
+
+El conjunto normal de tests no requiere Chromium:
+
+```powershell
+python -m pytest -q tests --ignore=tests/e2e
+```
+
+Para generar el primer ADMIN *tras* `flask db upgrade`:
+
+```powershell
+flask create-admin --username admin --email admin@example.com
+```
+El comando solicita la contraseña sin mostrarla. El registro público siempre
+crea CLIENTE. El administrador asigna PROPIETARIO desde el panel de usuarios.
+
+Para publicar, revisar `render.yaml` y
+`docs/DESPLIEGUE_Y_DEMO.md`. El archivo es una **propuesta**, no un servicio
+ya creado; el alta requiere tu conexión a Render y revisión de tarifas.

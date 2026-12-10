@@ -12,6 +12,10 @@ from oferta_controllers import oferta_bp
 from plan_controller import plan_bp
 from admin_controllers import admin_bp
 from categoria_api import categoria_bp
+from cli import create_admin
+from models import Usuario
+from sqlalchemy import text
+from flask import jsonify, session, current_app
 from reserva_api import reserva_api_bp
 
 def create_app(test_config=None):
@@ -27,8 +31,44 @@ def create_app(test_config=None):
     app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
     app.config.setdefault("SESSION_COOKIE_SECURE", os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true")
     app.config.setdefault("ENABLE_VIP_DEMO", os.getenv("ENABLE_VIP_DEMO", "false").lower() == "true")
+    if os.getenv("APP_ENV", "development").lower() == "production":
+        if app.config.get("TESTING") is not True:
+            uri = app.config.get("SQLALCHEMY_DATABASE_URI") or os.getenv("DATABASE_URL", "")
+            if not uri or uri.startswith("sqlite:"):
+                raise RuntimeError("En producción se requiere DATABASE_URL de PostgreSQL.")
+        app.config["SESSION_COOKIE_SECURE"] = True
     init_db(app)
     CSRFProtect(app)
+    app.cli.add_command(create_admin)
+
+    @app.before_request
+    def sincronizar_sesion():
+        """No confiar en un rol almacenado antes de que el admin lo cambie."""
+        uid = session.get("usuario_id")
+        if not isinstance(uid, int):
+            return
+        u = db.session.get(Usuario, uid)
+        if not u or not u.activo:
+            session.clear()
+            return
+        campos = {
+            "usuario_rol": u.rol,
+            "usuario_nombre": u.nombre_usuario,
+            "usuario_plan": u.plan,
+        }
+        for clave, valor in campos.items():
+            if session.get(clave) != valor:
+                session[clave] = valor
+
+    @app.get("/healthz")
+    def healthz():
+        """Salud de aplicación y conexión a base, sin detalles privados."""
+        try:
+            db.session.execute(text("SELECT 1"))
+            return jsonify(status="ok"), 200
+        except Exception:
+            current_app.logger.exception("La base de datos no responde")
+            return jsonify(status="unavailable"), 503
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
