@@ -70,3 +70,14 @@ veces al servicio de reservas en hilos separados. La aserción correcta es
 **3 aprobadas + 7 rechazadas = 3 plazas ocupadas**, sin HTTP 500.
 La prueba no reemplaza la validación manual del hosting, pero comprueba
 la misma tecnología de base que usará la versión desplegada.
+
+## Verificación externa de la URL
+
+Antes de afirmar que el sistema está desplegado, ejecutar:
+```powershell
+python scripts/public_smoke.py --url https://URL-REAL
+```
+El comando solo hace GET públicos y no escribe datos. Requiere HTTPS fuera de
+localhost. También existe un workflow manual de GitHub Actions que quedará
+disponible al fusionar a la rama por defecto. Documentar la URL y el
+resultado; luego probar con usuarios de los dos roles y datos de demostración.

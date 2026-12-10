@@ -1,0 +1,26 @@
+name: BuenAppetito - Verificar despliegue público
+
+# Manual: se utiliza cuando ya existe una URL pública HTTPS.
+# GitHub solo permite lanzar workflows manuales desde la rama por defecto;
+# este archivo debe fusionarse y revisarse antes de usar el botón Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL raíz HTTPS de BuenAppetito en producción"
+        type: string
+        required: true
+
+jobs:
+  public-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PUBLIC_BASE_URL: ${{ inputs.base_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Comprobar endpoints públicos sin credenciales
+        run: python scripts/public_smoke.py --url "$PUBLIC_BASE_URL"

@@ -105,3 +105,14 @@ Permanecen en el historial anterior y en `main`; retirar archivos del HEAD
 **no borra versiones anteriores**. Antes de publicar cuentas reales, revisar
 si ese historial expone datos y decidir si hace falta una limpieza histórica
 coordinada con el equipo. Nunca cambiar el historial de `main` sin review.
+
+## Comprobación de producción (pendiente de URL real)
+
+Después de fusionar la rama de entrega, publicar y aplicar migraciones:
+```powershell
+python scripts/public_smoke.py --url https://URL-REAL
+```
+Comprueba sin credenciales que responden el sitio, login (CSRF), API pública y
+base de datos, y que no se exponga el endpoint de cambio de rol. En GitHub
+Actions habrá un workflow manual para este chequeo, una vez fusionado a main.
+Ver [checklist de cierre](docs/ESTADO_CIERRE_MDW_2026.md).
