@@ -11,6 +11,7 @@ from flask import (
 from services import requiere_login, requiere_rol, UsuarioFacade
 from database import db
 from models import Restaurante, Plato
+from domain_validation import plato as validar_plato, DatoInvalido
 
 menu_bp = Blueprint("menu", __name__)
 
@@ -57,16 +58,13 @@ def crear_plato(restaurante_id):
         return redirect(url_for("restaurant.listar_restaurantes"))
 
     if request.method == "POST":
-        nombre = request.form["nombre"]
-        descripcion = request.form.get("descripcion", "")
-        precio = float(request.form["precio"])
+        try:
+            datos = validar_plato(request.form)
+        except DatoInvalido as error:
+            flash(str(error), "danger")
+            return render_template("plato_form.html", restaurante=restaurante, plato=None), 400
 
-        nuevo = Plato(
-            nombre=nombre,
-            descripcion=descripcion,
-            precio=precio,
-            restaurante_id=restaurante.id,
-        )
+        nuevo = Plato(**datos, restaurante_id=restaurante.id)
         db.session.add(nuevo)
         db.session.commit()
 
@@ -95,9 +93,13 @@ def editar_plato(plato_id):
         return redirect(url_for("restaurant.listar_restaurantes"))
 
     if request.method == "POST":
-        plato.nombre = request.form["nombre"]
-        plato.descripcion = request.form.get("descripcion", "")
-        plato.precio = float(request.form["precio"])
+        try:
+            datos = validar_plato(request.form)
+        except DatoInvalido as error:
+            flash(str(error), "danger")
+            return render_template("plato_form.html", restaurante=restaurante, plato=plato), 400
+        for campo, valor in datos.items():
+            setattr(plato, campo, valor)
 
         db.session.commit()
         flash("Plato actualizado correctamente", "success")

@@ -17,6 +17,9 @@ class UsuarioFacade:
 
     @staticmethod
     def registrar_usuario(nombre_usuario, email, password, rol="CLIENTE"):
+        # El alta pública jamás debe permitir privilegios administrativos.
+        if rol != "CLIENTE":
+            return None, "El rol debe ser asignado por un administrador"
         # Validar si ya existe el usuario
         if Usuario.query.filter_by(email=email).first():
             return None, "El email ya está registrado"
