@@ -20,7 +20,7 @@ Requiere Python 3.12 y Git instalados.
 ```powershell
 git clone https://github.com/GastonU8/BuenAppetito.git
 cd BuenAppetito
-git switch feat/turnos-atomicos-api-2026
+# Ejecutar desde main después de aprobar y fusionar el PR #5.
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
@@ -39,7 +39,7 @@ BD original.
 ## Pruebas
 
 ```powershell
-python -m pytest -q tests
+python -m pytest -q tests --ignore=tests/e2e --ignore=tests/test_postgres_concurrencia.py
 ```
 
 El pipeline de GitHub Actions instala dependencias, verifica sintaxis, crea
@@ -116,3 +116,17 @@ Comprueba sin credenciales que responden el sitio, login (CSRF), API pública y
 base de datos, y que no se exponga el endpoint de cambio de rol. En GitHub
 Actions habrá un workflow manual para este chequeo, una vez fusionado a main.
 Ver [checklist de cierre](docs/ESTADO_CIERRE_MDW_2026.md).
+
+## Rama candidata actual
+
+Hasta la revisión humana y la integración del PR #5, la versión completa
+está en `fix/cierre-validaciones-release-2026`. Para probarla antes de
+fusionar, después de clonar usá:
+
+```powershell
+git fetch origin
+git switch fix/cierre-validaciones-release-2026
+```
+
+La URL pública y el proveedor de correo **todavía deben ser conectados y
+verificados**. En esta etapa no se publican datos ni se crean servicios pagos.
