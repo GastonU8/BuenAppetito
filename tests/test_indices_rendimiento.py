@@ -3,7 +3,7 @@
 La prueba no usa tiempos máximos arbitrarios: el tiempo depende de la máquina.
 Se comprueba que el motor realmente emplee el índice para buscar capacidad.
 """
-from datetime import date, timedelta, time
+from datetime import date, datetime, timedelta, time
 from pathlib import Path
 import sys
 
@@ -73,6 +73,9 @@ def test_plan_consulta_aforo_50000_registros(app_con_datos):
                 "fecha": dias + timedelta(days=i % 365),
                 "hora": time(19 + (i % 4), 0),
                 "numero_personas": 1,
+                # El default legado datetime.utcnow genera 50.000 warnings.
+                # Valor fijo evita ruido sin cambiar la lógica productiva.
+                "creado_en": datetime(2027, 1, 1, 0, 0),
                 "estado": estados[i % 4],
                 "usuario_id": usuario_id,
                 "restaurante_id": restaurante_id,
