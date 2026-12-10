@@ -57,3 +57,19 @@ Capacidad actualmente calculada por igualdad exacta de hora; aún no se evita so
 - Comprobación de formularios con error, carga vacía, éxito y reintento.
 - Prueba de dos reservas simultáneas sobre la última capacidad disponible en la base de despliegue.
 - URL de producción accesible externamente y demo completa de cliente a propietario.
+
+## Mapa de pantallas y verificación en navegador
+| Ruta | Actor | Acción relevante |
+|---|---|---|
+| `/login` | Público | Login real con formulario y CSRF |
+| `/register` | Público | Crear CLIENTE |
+| `/restaurantes` | Autenticado | Listado y acceso a menús |
+| `/restaurante/{id}/menu` | Autenticado | Ver platos; propietario CRUD |
+| `/reservar/{id}` | Cliente | Solicitar mesa; ver error sin cupos |
+| `/mis-reservas` | Cliente | Ver estado y cancelar |
+| `/restaurante/{id}/reservas` | Propietario / Admin | Confirmar/cancelar |
+| `/admin/usuarios` | Admin | Gestionar roles |
+| `/healthz` | Público | Estado operativo del servidor y conexión a BD |
+
+Las pruebas de navegador deben cubrir el flujo completo con los dos roles y
+un caso de error, como exige la rúbrica de Parcial II.

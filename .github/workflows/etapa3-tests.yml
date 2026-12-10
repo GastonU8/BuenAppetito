@@ -7,7 +7,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       PYTHONPATH: src
       SECRET_KEY: solo-ci-no-produccion
@@ -25,4 +25,53 @@ jobs:
       - name: Migraciones sobre base nueva
         run: flask db upgrade
       - name: Pruebas automatizadas
-        run: python -m pytest -q tests
+        run: python -m pytest -q tests --ignore=tests/e2e --ignore=tests/test_postgres_concurrencia.py
+
+  browser-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar app y Playwright
+        run: python -m pip install -r requirements.txt -r requirements-e2e.txt
+      - name: Instalar Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Recorrer interfaz con cliente y propietario
+        run: python -m pytest -q tests/e2e
+
+  postgres-concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: buenappetito_ci
+          POSTGRES_USER: buenappetito_ci
+          POSTGRES_PASSWORD: ci_solo_pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U buenappetito_ci -d buenappetito_ci"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      PYTHONPATH: src
+      FLASK_APP: app:create_app
+      SECRET_KEY: solo-ci-no-produccion
+      DATABASE_URL: postgresql://buenappetito_ci:ci_solo_pruebas@127.0.0.1:5432/buenappetito_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias Postgres
+        run: python -m pip install -r requirements.txt
+      - name: Migraciones reales PostgreSQL
+        run: flask db upgrade
+      - name: Pedidos simultáneos en PostgreSQL
+        run: python -m pytest -q tests/test_postgres_concurrencia.py

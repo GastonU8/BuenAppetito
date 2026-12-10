@@ -57,8 +57,8 @@ el esquema mediante migraciones y ejecuta pytest.
   requiere integrar PR #1, #2 y #3 en orden de dependencias, con revisión.
 - No se garantiza aún disponibilidad por mesas físicas ni solapes entre
   franjas. Los cupos se calculan por restaurante, fecha y hora exacta.
-- La estrategia de bloqueo debe validarse en PostgreSQL antes de publicar
-  con múltiples instancias. No se ha verificado URL de producción.
+- La estrategia de bloqueo pasó las pruebas de PostgreSQL 16 en CI; aún
+  falta comprobarla en el proveedor y verificar una URL pública.
 - El email SMTP necesita configuración externa. **No** ingresar secretos
   en Git.
 - Hay una base SQLite y bytecode versionados en el historial anterior.
@@ -66,3 +66,53 @@ el esquema mediante migraciones y ejecuta pytest.
   dato real.
 - Los formularios son protegidos con CSRF en esta rama; las mutaciones API
   requieren cookie de sesión y `X-CSRFToken`.
+
+## Etapa 5 — Demostración y preparación de publicación
+
+Las pruebas de navegador recorren **login → menú → reserva → confirmación del
+propietario → cancelación del cliente**. Hay otro caso de error de capacidad
+y una inspección de pantalla móvil (375 px), usando Playwright/Chromium.
+
+Para ejecutarlas localmente:
+
+```powershell
+python -m pip install -r requirements-e2e.txt
+python -m playwright install chromium
+python -m pytest -q tests/e2e
+```
+
+El conjunto normal de tests no requiere Chromium:
+
+```powershell
+python -m pytest -q tests --ignore=tests/e2e
+```
+
+Para generar el primer ADMIN *tras* `flask db upgrade`:
+
+```powershell
+flask create-admin --username admin --email admin@example.com
+```
+El comando solicita la contraseña sin mostrarla. El registro público siempre
+crea CLIENTE. El administrador asigna PROPIETARIO desde el panel de usuarios.
+
+Para publicar, revisar `render.yaml` y
+`docs/DESPLIEGUE_Y_DEMO.md`. El archivo es una **propuesta**, no un servicio
+ya creado; el alta requiere tu conexión a Render y revisión de tarifas.
+
+## Higiene del repositorio
+Los `*.pyc` y la base SQLite de prueba se retiraron del árbol de esta rama.
+Permanecen en el historial anterior y en `main`; retirar archivos del HEAD
+**no borra versiones anteriores**. Antes de publicar cuentas reales, revisar
+si ese historial expone datos y decidir si hace falta una limpieza histórica
+coordinada con el equipo. Nunca cambiar el historial de `main` sin review.
+
+## Comprobación de producción (pendiente de URL real)
+
+Después de fusionar la rama de entrega, publicar y aplicar migraciones:
+```powershell
+python scripts/public_smoke.py --url https://URL-REAL
+```
+Comprueba sin credenciales que responden el sitio, login (CSRF), API pública y
+base de datos, y que no se exponga el endpoint de cambio de rol. En GitHub
+Actions habrá un workflow manual para este chequeo, una vez fusionado a main.
+Ver [checklist de cierre](docs/ESTADO_CIERRE_MDW_2026.md).

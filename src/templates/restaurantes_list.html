@@ -5,16 +5,19 @@
 
 <div class="card ba-card">
     <div class="card-body">
+        {% if session.get('usuario_rol') in ['PROPIETARIO','ADMIN'] %}
         <p>
             <a class="btn btn-success btn-sm"
                href="{{ url_for('restaurant.crear_restaurante') }}">
                 <i class="bi bi-plus-circle me-1"></i> Nuevo restaurante
             </a>
         </p>
+        {% endif %}
 
 {% if restaurantes %}
+            <div class="table-responsive">
             <table class="table table-striped mb-0">
-        <tr>
+        <thead><tr>
             <th>Nombre</th>
             <th>Tipo de cocina</th>
             <th>Capacidad total</th>
@@ -38,7 +41,7 @@
                             Reservar
                         </a>
 
-                        {% if session.get('usuario_rol') in ['PROPIETARIO', 'ADMIN'] %}
+                        {% if session.get('usuario_rol') == 'ADMIN' or (session.get('usuario_rol') == 'PROPIETARIO' and r.propietario_id == session.get('usuario_id')) %}
                             <a class="btn btn-sm btn-outline-secondary"
                             href="{{ url_for('reserva.reservas_restaurante', restaurante_id=r.id) }}">
                                 Ver reservas
@@ -49,6 +52,7 @@
         {% endfor %}
     </tbody>
 </table>
+            </div>
 
 {% else %}
         <p class="mb-0">No hay restaurantes cargados aún.</p>

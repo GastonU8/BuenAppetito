@@ -35,3 +35,16 @@ Repositorio: https://github.com/GastonU8/BuenAppetito
 3. Completar concurrencia transaccional y verificación con PostgreSQL.
 4. Publicar, comprobar URL externa y realizar demo con los tres roles.
 5. Preparar entrega documental, evidencias de CI y defensa académica.
+
+## Actualización técnica 10/12/2026 — Etapa 5
+- PR #4 añade pruebas reales de navegador con Playwright (cliente,
+  propietario, error de cupos, permiso ajeno y pantalla 375 px).
+- GitHub Actions ahora verifica backend, flujo E2E y concurrencia en
+  PostgreSQL 16, además de SQLite. Comprobación del proveedor real pendiente.
+- Configuración Render / Gunicorn / PostgreSQL preparada como propuesta;
+  no existe un despliegue público verificado ni recursos externos creados.
+- CLI seguro para crear ADMIN y ruta `/healthz`.
+- Se excluyen del árbol de esta rama los `.pyc` y `.db` preexistentes,
+  pero el historial sigue conteniendo las versiones antiguas.
+- Pendientes de acreditación: review de otro integrante, producción,
+  SMTP externo efectivo y evidencias/entregas individuales.

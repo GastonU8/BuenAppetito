@@ -1,34 +1,34 @@
 {% extends "base.html" %}
-
 {% block content %}
-<h2>Reservar en {{ restaurante.nombre }}</h2>
-<p class="text-muted">
-    Capacidad total: {{ restaurante.capacidad_total }} personas.
-</p>
-
-<form method="post" action="{{ url_for('reserva.crear_reserva') }}">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="restaurante_id" value="{{ restaurante.id }}">
-
-    <div class="mb-3">
-        <label>Fecha:</label>
-        <input type="date" name="fecha" class="form-control"
-               required min="{{ fecha_hoy }}" value="{{ fecha_hoy }}">
-    </div>
-
-    <div class="mb-3">
-        <label>Hora:</label>
-        <input type="time" name="hora" class="form-control" required>
-    </div>
-
-    <div class="mb-3">
-        <label>Número de personas:</label>
-        <input type="number" min="1" class="form-control" name="personas" required>
-    </div>
-
-    <button class="btn btn-primary">Confirmar reserva</button>
-    <a class="btn btn-secondary"
-       href="{{ url_for('restaurant.listar_restaurantes') }}">
-        Cancelar
-    </a>
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <h1 class="h3">Solicitar reserva en {{ restaurante.nombre }}</h1>
+    <p class="text-muted">Capacidad total: {{ restaurante.capacidad_total }} personas.
+    La reserva se registra inicialmente como pendiente.</p>
+    <form method="post" action="{{ url_for('reserva.crear_reserva') }}" class="card ba-card">
+      <div class="card-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="restaurante_id" value="{{ restaurante.id }}">
+        <div class="mb-3">
+          <label for="fecha" class="form-label">Fecha</label>
+          <input id="fecha" type="date" name="fecha" class="form-control"
+                 min="{{ fecha_hoy }}" value="{{ fecha_hoy }}" required>
+        </div>
+        <div class="mb-3">
+          <label for="hora" class="form-label">Hora</label>
+          <input id="hora" type="time" name="hora" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label for="personas" class="form-label">Número de personas</label>
+          <input id="personas" type="number" min="1" step="1"
+                 max="{{ restaurante.capacidad_total }}" name="personas"
+                 class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Solicitar reserva</button>
+        <a class="btn btn-outline-secondary mt-2"
+           href="{{ url_for('restaurant.listar_restaurantes') }}">Volver a restaurantes</a>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
