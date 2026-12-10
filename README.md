@@ -130,3 +130,10 @@ git switch fix/cierre-validaciones-release-2026
 
 La URL pública y el proveedor de correo **todavía deben ser conectados y
 verificados**. En esta etapa no se publican datos ni se crean servicios pagos.
+
+## Alineación con la evaluación UAI 2026
+
+La [matriz de rúbrica y guion de defensa](docs/MATRIZ_UAI_2026.md)
+relaciona cada requisito obligatorio, peso del parcial y criterio del
+Demo Day con evidencia concreta y brechas. El cumplimiento técnico no
+sustituye el despliegue ni la aprobación académica.
