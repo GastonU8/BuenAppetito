@@ -58,8 +58,9 @@ la documentación de Render. La publicación es una acción separada.
 
 ## Límites abiertos que no se deben ocultar
 El aforo es por hora exacta, no por ocupación de mesas durante intervalos
-que puedan solaparse. Las pruebas concurrentes se ejecutaron sobre SQLite;
-falta validación sobre PostgreSQL del proveedor real. No hay URL pública,
+que puedan solaparse. Las pruebas concurrentes se ejecutaron sobre SQLite y PostgreSQL 16 en
+GitHub Actions, con resultados aprobados. Falta validación sobre el
+PostgreSQL del proveedor real y no hay URL pública verificada. No hay URL pública,
 ni confirmación de SMTP real, ni constancia de review humano, a esta fecha.
 
 ## Test de concurrencia sobre PostgreSQL real (CI)

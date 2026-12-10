@@ -57,8 +57,8 @@ el esquema mediante migraciones y ejecuta pytest.
   requiere integrar PR #1, #2 y #3 en orden de dependencias, con revisión.
 - No se garantiza aún disponibilidad por mesas físicas ni solapes entre
   franjas. Los cupos se calculan por restaurante, fecha y hora exacta.
-- La estrategia de bloqueo debe validarse en PostgreSQL antes de publicar
-  con múltiples instancias. No se ha verificado URL de producción.
+- La estrategia de bloqueo pasó las pruebas de PostgreSQL 16 en CI; aún
+  falta comprobarla en el proveedor y verificar una URL pública.
 - El email SMTP necesita configuración externa. **No** ingresar secretos
   en Git.
 - Hay una base SQLite y bytecode versionados en el historial anterior.
@@ -98,3 +98,10 @@ crea CLIENTE. El administrador asigna PROPIETARIO desde el panel de usuarios.
 Para publicar, revisar `render.yaml` y
 `docs/DESPLIEGUE_Y_DEMO.md`. El archivo es una **propuesta**, no un servicio
 ya creado; el alta requiere tu conexión a Render y revisión de tarifas.
+
+## Higiene del repositorio
+Los `*.pyc` y la base SQLite de prueba se retiraron del árbol de esta rama.
+Permanecen en el historial anterior y en `main`; retirar archivos del HEAD
+**no borra versiones anteriores**. Antes de publicar cuentas reales, revisar
+si ese historial expone datos y decidir si hace falta una limpieza histórica
+coordinada con el equipo. Nunca cambiar el historial de `main` sin review.
