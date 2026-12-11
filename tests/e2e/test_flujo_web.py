@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 import sys
 import threading
+import os
 
 import pytest
 from playwright.sync_api import sync_playwright, expect
@@ -85,6 +86,15 @@ def page(entorno_web):
             browser.close()
 
 
+def evidencia(page, nombre):
+    """Sólo capturas de la BD temporal y cuentas ficticias del test."""
+    destino = os.environ.get("EVIDENCE_DIR")
+    if destino:
+        carpeta = Path(destino)
+        carpeta.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(carpeta / (nombre + ".png")), full_page=True)
+
+
 def login(page, base_url, email):
     page.goto(base_url + "/login", wait_until="domcontentloaded")
     page.locator('input[name="email"]').fill(email)
@@ -97,6 +107,7 @@ def reservar(page, base_url, cantidad, fecha=FECHA):
     page.goto(base_url + "/restaurantes", wait_until="domcontentloaded")
     page.get_by_role("link", name="Ver menú").click()
     expect(page.get_by_text("Milanesa Demo")).to_be_visible()
+    evidencia(page, "02_menu")
     page.get_by_role("link", name="Reservar", exact=True).click()
     expect(page.get_by_role("heading", name="Solicitar reserva en Restaurante Demo")).to_be_visible()
     page.locator('input[name="fecha"]').fill(fecha)
@@ -108,9 +119,11 @@ def reservar(page, base_url, cantidad, fecha=FECHA):
 def test_e2e_reserva_y_confirmacion_dos_roles(page, entorno_web):
     app, url, _ = entorno_web
     login(page, url, "cliente@example.test")
+    evidencia(page, "01_inicio_cliente")
     reservar(page, url, 2)
     expect(page).to_have_url(url + "/mis-reservas")
     expect(page.get_by_text("PENDIENTE", exact=True)).to_be_visible()
+    evidencia(page, "03_reserva_pendiente")
 
     page.get_by_role("button", name="Cerrar sesión").click()
     login(page, url, "propietario@example.test")
@@ -119,13 +132,16 @@ def test_e2e_reserva_y_confirmacion_dos_roles(page, entorno_web):
     expect(page.get_by_text("PENDIENTE", exact=True)).to_be_visible()
     page.get_by_role("button", name="Confirmar", exact=True).click()
     expect(page.get_by_text("CONFIRMADA", exact=True)).to_be_visible()
+    evidencia(page, "04_confirmacion_propietario")
 
     page.get_by_role("button", name="Cerrar sesión").click()
     login(page, url, "cliente@example.test")
     page.get_by_role("link", name="Mis reservas").click()
     expect(page.get_by_text("CONFIRMADA", exact=True)).to_be_visible()
+    evidencia(page, "05_confirmacion_cliente")
     page.get_by_role("button", name="Cancelar", exact=True).click()
     expect(page.get_by_text("CANCELADA", exact=True)).to_be_visible()
+    evidencia(page, "06_cancelacion_cliente")
     with app.app_context():
         reserva = db.session.query(Reserva).one()
         assert reserva.estado == "CANCELADA"
@@ -138,6 +154,7 @@ def test_e2e_error_por_cupos_y_permisos(page, entorno_web):
     expect(page.get_by_text("PENDIENTE", exact=True)).to_be_visible()
     reservar(page, url, 2)
     expect(page.get_by_text("No hay capacidad suficiente", exact=False)).to_be_visible()
+    evidencia(page, "07_error_capacidad")
     with app.app_context():
         assert db.session.query(Reserva).count() == 1
 
@@ -154,3 +171,20 @@ def test_login_en_pantalla_movil_375px(page, entorno_web):
     expect(page.get_by_role("button", name="Entrar")).to_be_visible()
     ancho = page.evaluate("document.documentElement.scrollWidth")
     assert ancho <= 377, f"Se detectó overflow horizontal a 375px: {ancho}px"
+    evidencia(page, "08_login_movil")
+
+
+def test_busqueda_desde_navegador_con_filtros_get(page, entorno_web):
+    _, url, _ = entorno_web
+    login(page, url, "cliente@example.test")
+    page.goto(url + "/buscar-restaurantes", wait_until="domcontentloaded")
+    page.locator("#buscar-nombre").fill("Demo")
+    page.locator("#buscar-cocina").fill("Argentina")
+    page.locator("#buscar-plato").fill("Milanesa")
+    page.get_by_role("button", name="Buscar", exact=True).click()
+    assert "nombre=Demo" in page.url
+    expect(page.get_by_text("Restaurante Demo", exact=True)).to_be_visible()
+    evidencia(page, "09_busqueda_con_filtros")
+    page.locator("#buscar-cocina").fill("Italiana")
+    page.get_by_role("button", name="Buscar", exact=True).click()
+    expect(page.get_by_text("No se encontraron restaurantes", exact=False)).to_be_visible()
