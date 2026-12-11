@@ -39,42 +39,36 @@ def crear_restaurante():
 
     return render_template("restaurante_form.html")
 
-@restaurant_bp.route("/buscar-restaurantes", methods=["GET", "POST"])
+@restaurant_bp.get("/buscar-restaurantes")
 @requiere_login
 def buscar_restaurantes():
-    nombre = ""
-    tipo_cocina = ""
-    nombre_plato = ""
+    """Consulta idempotente: filtros AND en URL, sin mutar base ni usar CSRF."""
+    nombre = request.args.get("nombre", "").strip()
+    cocina = request.args.get("tipo_cocina", "").strip()
+    plato = request.args.get("nombre_plato", "").strip()
+    if any(len(value) > 120 for value in (nombre, cocina, plato)):
+        flash("Los criterios no pueden superar los 120 caracteres.", "danger")
+        return render_template(
+            "buscar_restaurantes.html", resultados=[], nombre=nombre,
+            tipo_cocina=cocina, nombre_plato=plato,
+        ), 400
+
     resultados = []
-
-    if request.method == "POST":
-        nombre = request.form.get("nombre", "").strip()
-        tipo_cocina = request.form.get("tipo_cocina", "").strip()
-        nombre_plato = request.form.get("nombre_plato", "").strip()
-
-        query = Restaurante.query
-
+    if nombre or cocina or plato:
+        consulta = Restaurante.query
         if nombre:
-            query = query.filter(Restaurante.nombre.ilike(f"%{nombre}%"))
-
-        if tipo_cocina:
-            query = query.filter(Restaurante.tipo_cocina.ilike(f"%{tipo_cocina}%"))
-
-        if nombre_plato:
-            # Buscar platos que coincidan y luego sus restaurantes
-            restaurantes_por_plato = (
-                Restaurante.query.join(Plato)
-                .filter(Plato.nombre.ilike(f"%{nombre_plato}%"))
+            consulta = consulta.filter(Restaurante.nombre.ilike(f"%{nombre}%"))
+        if cocina:
+            consulta = consulta.filter(Restaurante.tipo_cocina.ilike(f"%{cocina}%"))
+        if plato:
+            # AND entre filtros: no incluir locales que solo cumplen
+            # el plato cuando se pidió también un nombre/cocina distinto.
+            consulta = consulta.filter(
+                Restaurante.platos.any(Plato.nombre.ilike(f"%{plato}%"))
             )
-            # Unimos (OR) con la búsqueda anterior
-            query = query.union(restaurantes_por_plato)
-
-        resultados = query.distinct().all()
+        resultados = consulta.order_by(Restaurante.nombre).all()
 
     return render_template(
-        "buscar_restaurantes.html",
-        resultados=resultados,
-        nombre=nombre,
-        tipo_cocina=tipo_cocina,
-        nombre_plato=nombre_plato,
+        "buscar_restaurantes.html", resultados=resultados,
+        nombre=nombre, tipo_cocina=cocina, nombre_plato=plato,
     )

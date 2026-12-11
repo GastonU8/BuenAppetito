@@ -41,3 +41,89 @@ def create_admin(username, email):
         db.session.rollback()
         raise click.ClickException("Usuario o correo ya existente.") from exc
     click.echo("Administrador creado. La contraseña no fue almacenada en texto plano.")
+
+
+@click.command("seed-demo")
+@click.option("--owner-email", required=True, help="Correo de un propietario ACTIVO ya creado.")
+@click.option("--yes", is_flag=True, help="Confirma agregar datos de demostración.")
+@click.option("--allow-production", is_flag=True, help="Permitir explícitamente en producción.")
+@with_appcontext
+def seed_demo(owner_email, yes, allow_production):
+    """Carga idempotente de gastronomía sintética, sin usuarios ni contraseñas."""
+    import os
+    from datetime import date, timedelta
+    from models import Restaurante, Categoria, Plato, Oferta
+
+    if os.getenv("APP_ENV", "development").lower() == "production" and not allow_production:
+        raise click.ClickException(
+            "Bloqueado en producción: revisar riesgos y agregar --allow-production."
+        )
+    if not yes:
+        click.confirm("¿Crear datos ficticios identificados [DEMO]?", abort=True)
+
+    owner = Usuario.query.filter_by(email=owner_email.strip().lower()).first()
+    if not owner or not owner.activo or owner.rol not in ("PROPIETARIO", "ADMIN"):
+        raise click.ClickException("Se requiere un propietario o admin activo existente.")
+
+    categorias = [
+        ("[DEMO] Parrilla", "demo-parrilla"),
+        ("[DEMO] Pasta", "demo-pasta"),
+    ]
+    relaciones = [
+        ("[DEMO] Parrilla del Centro", "Argentina", 20, "demo-parrilla",
+         [("Asado de la casa", 12000.00), ("Provoleta", 5500.00)]),
+        ("[DEMO] Casa de Pastas", "Italiana", 16, "demo-pasta",
+         [("Ravioles caseros", 10500.00), ("Ñoquis", 7900.00)]),
+    ]
+
+    try:
+        cat_by_slug = {}
+        for nombre, slug in categorias:
+            categoria = Categoria.query.filter_by(slug=slug).first()
+            if categoria is None:
+                categoria = Categoria(nombre=nombre, slug=slug)
+                db.session.add(categoria)
+            cat_by_slug[slug] = categoria
+        db.session.flush()
+
+        for nombre, cocina, capacidad, slug, platos in relaciones:
+            restaurante = Restaurante.query.filter_by(
+                nombre=nombre, propietario_id=owner.id
+            ).first()
+            if restaurante is None:
+                restaurante = Restaurante(
+                    nombre=nombre, tipo_cocina=cocina,
+                    capacidad_total=capacidad, propietario_id=owner.id,
+                )
+                db.session.add(restaurante)
+                db.session.flush()
+            if cat_by_slug[slug] not in restaurante.categorias:
+                restaurante.categorias.append(cat_by_slug[slug])
+            for plato_nombre, precio in platos:
+                existe = Plato.query.filter_by(
+                    restaurante_id=restaurante.id, nombre=plato_nombre
+                ).first()
+                if existe is None:
+                    db.session.add(Plato(
+                        restaurante_id=restaurante.id,
+                        nombre=plato_nombre,
+                        precio=precio,
+                        descripcion="Plato de demostración, no es una oferta real.",
+                    ))
+            if Oferta.query.filter_by(
+                restaurante_id=restaurante.id,
+                titulo="[DEMO] Promoción de muestra"
+            ).first() is None:
+                hoy = date.today()
+                db.session.add(Oferta(
+                    restaurante_id=restaurante.id,
+                    titulo="[DEMO] Promoción de muestra",
+                    descripcion="Promoción ficticia para pruebas académicas.",
+                    descuento_porcentaje=10,
+                    fecha_inicio=hoy, fecha_fin=hoy + timedelta(days=30),
+                ))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    click.echo("Datos [DEMO] cargados sin crear cuentas ni credenciales. Es seguro repetir.")
