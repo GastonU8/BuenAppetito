@@ -137,3 +137,11 @@ La [matriz de rúbrica y guion de defensa](docs/MATRIZ_UAI_2026.md)
 relaciona cada requisito obligatorio, peso del parcial y criterio del
 Demo Day con evidencia concreta y brechas. El cumplimiento técnico no
 sustituye el despliegue ni la aprobación académica.
+
+
+## Evidencias para la defensa
+El flujo de navegador conserva capturas automáticas desde la BD temporal,
+y existe un catálogo seguro para el demo:
+[Guía de demo y evidencias](docs/GUIA_DEMO_EVIDENCIAS.md).
+El comando \`flask seed-demo --owner-email EMAIL --yes\` no crea credenciales;
+la búsqueda de restaurantes utiliza GET y filtros combinados.

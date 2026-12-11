@@ -12,7 +12,7 @@ from oferta_controllers import oferta_bp
 from plan_controller import plan_bp
 from admin_controllers import admin_bp
 from categoria_api import categoria_bp
-from cli import create_admin
+from cli import create_admin, seed_demo
 from models import Usuario
 from sqlalchemy import text
 from flask import jsonify, session, current_app
@@ -40,6 +40,7 @@ def create_app(test_config=None):
     init_db(app)
     CSRFProtect(app)
     app.cli.add_command(create_admin)
+    app.cli.add_command(seed_demo)
 
     @app.before_request
     def sincronizar_sesion():
