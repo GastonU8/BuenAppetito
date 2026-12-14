@@ -87,3 +87,58 @@ jobs:
         run: flask db upgrade
       - name: Pedidos simultáneos en PostgreSQL
         run: python -m pytest -q tests/test_postgres_concurrencia.py
+
+  production-smoke:
+    name: production-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: buenappetito_production_test
+          POSTGRES_USER: buenappetito_test
+          POSTGRES_PASSWORD: temporal_solo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U buenappetito_test -d buenappetito_production_test"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      APP_ENV: production
+      PYTHONPATH: src
+      FLASK_APP: app:create_app
+      SECRET_KEY: simulada-de-ci-no-usable-en-produccion
+      DATABASE_URL: postgresql://buenappetito_test:temporal_solo_ci@127.0.0.1:5432/buenappetito_production_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar requisitos WSGI
+        run: python -m pip install -r requirements.txt
+      - name: Aplicar todas las migraciones en PostgreSQL temporal
+        run: flask db upgrade
+      - name: Arrancar Gunicorn en modo producción y comprobar rutas
+        shell: bash
+        run: |
+          set -euo pipefail
+          gunicorn --chdir src --bind 127.0.0.1:5055 --workers 2 "app:create_app()" > /tmp/buenappetito_wsgi.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          health_ok=0
+          for attempt in $(seq 1 40); do
+            if curl --silent --fail http://127.0.0.1:5055/healthz > /dev/null; then
+              health_ok=1
+              break
+            fi
+            sleep 0.5
+          done
+          if [ "$health_ok" != "1" ]; then
+            echo "La app no inició o la base no responde"
+            tail -n 60 /tmp/buenappetito_wsgi.log
+            exit 1
+          fi
+          python scripts/public_smoke.py --url http://127.0.0.1:5055
